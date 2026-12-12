@@ -4,13 +4,18 @@
 
 [简体中文](README.zh-CN.md)
 
-## v0.5.0 development branch
+## v0.5.0 minimal research harness
 
-`research-v0.5.0` preserves the v0.4.1 baseline. Alpha.1 tied v0.4.1 on all eight development variants at 91.6137/100 overall. Alpha.2 revises how the agent budgets for independent measurements and tests sensitivity to selection. All three versions solved 4/4 follow-up tasks at 93.7000/100 under a separate rubric. Neither comparison showed a decision advantage over v0.4.1. The formal holdout remains unused. See the [results and reproduction steps](evaluations/dev/RESULTS.md).
+The branch now centers on a minimal research loop. The final goal stays fixed while the agent chooses among research, analysis, implementation, experiments and validation. The tracked [development results](evaluations/dev/RESULTS.md) remain available. Earlier field and drift replays remain in the local research record and are intentionally excluded from this Skill release.
 
+The core state is `Goal → unknown → action → raw evidence → judgment and limits → memory and next step`. Simple tasks stay lightweight. Web research is optional. Research taste, open-ended exploration, competing hypotheses and experience learning are methods the agent can call when useful, not mandatory approval stages.
+
+- [Minimal research harness](references/research-harness.md) describes the state, action choices and experience layers.
 - [Discovery guidance](references/scientific-discovery.md) covers changing the unit of observation, choosing tractable questions, retaining predictive intermediate findings and revising hypotheses after counterexamples.
 - `plan` accepts optional `question` and `forecast` fields. `review` can link `measurement` and `discovery` to evidence. The read-only `frontier` view rechecks questions, reopening criteria and reusable experience on schema 1. [Field examples](references/execution.md)
 - `--baseline` adds pairwise differences, sample SD, coverage and missingness for each comparison while preserving the all-group intersection.
+
+Historical development comparisons did not establish a stable short-horizon advantage over a strong native model. That is the reason to stop expanding homogeneous evaluations and build a real open-ended research workflow. It is not a claim that long-horizon research has no value.
 
 Run the offline checks from this checkout. The final command requires an existing ledger. [Live development evaluations](evaluations/dev/README.md) are separate.
 

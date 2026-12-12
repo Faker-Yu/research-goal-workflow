@@ -394,7 +394,9 @@ def normalize_round(db, root, spec, parent):
                 "Invalid forecast interval")
     for key in ("goal", "basis", "prediction", "comparison", "acceptance"):
         text(spec[key], key)
-    strings(spec["hypotheses"], "hypotheses", 2)
+    # A complex discovery round may keep competing explanations, while a
+    # straightforward project round can use one explicit working hypothesis.
+    strings(spec["hypotheses"], "hypotheses", 1)
     limit = spec["budget"] = budget_spec(spec["budget"])
     current = budget_status(db)
     require(not exhausted(current), "Project budget exhausted; cannot open another round")

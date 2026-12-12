@@ -178,6 +178,13 @@ class ResearchLoopTest(unittest.TestCase):
         self.call("review", 1, spec=verdict)
         self.assertEqual(self.call("frontier")["open"], [])
 
+    def test_simple_round_accepts_one_working_hypothesis(self):
+        self.project("single-hypothesis", runs=0, seconds=0)
+        plan = self.round(hypotheses=["The parser uses the wrong delimiter."])
+        result = self.call("plan", spec=plan)
+        self.assertEqual(result["spec"]["hypotheses"],
+                         ["The parser uses the wrong delimiter."])
+
     @POSIX
     def test_opposite_quantitative_results_lead_to_different_second_rounds(self):
         outcomes = []

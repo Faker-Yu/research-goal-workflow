@@ -4,13 +4,18 @@
 
 [English](README.md)
 
-## v0.5.0 开发分支
+## v0.5.0 最小科研 Harness
 
-`research-v0.5.0` 保留稳定版 v0.4.1。首轮 8 道开发题中，alpha.1 和稳定版逐题同分，平均 91.6137/100。alpha.2 修订了实验预算和选优敏感性检查。在另 4 道复测题上，三个版本均解决 4/4，平均 93.7000/100。两轮计分规则不同，均未观察到相对稳定版的决策提升。见[开发结果与复算](evaluations/dev/RESULTS.md)。暂不进入正式留出评测。
+当前分支将研究流程收敛为最小循环。固定最终 Goal，开放研究路径，让 Agent 根据证据选择调研、分析、实现、实验和验证。历史开发结果见[开发结果与复算](evaluations/dev/RESULTS.md)。更早的 field 与 drift 原始回放保留在本地科研记录中，不作为本次 Skill 发布内容。
 
-- [科学发现](references/scientific-discovery.md)涵盖换观察单位、按可验证性选问题、保留可预测的中间发现和按反证转向。简单复算保持短流程。
+核心状态是 `Goal → 当前未知 → 选择行动 → 原始证据 → 判断与限制 → 记忆与下一步`。简单问题保持轻量，复杂问题才使用台账。联网调研是可选行动，科研品味、开放式探索、竞争假设和经验学习是方法库，不是固定审批步骤。
+
+- [最小科研 Harness](references/research-harness.md)描述状态、行动选择和经验沉淀。
+- [科学发现](references/scientific-discovery.md)涵盖换观察单位、按可验证性选问题、保留可预测的中间发现和按反证转向。
 - `plan` 可带 `question`、`forecast`，`review` 可带 `measurement`、`discovery`。`frontier` 只读复核问题、重开条件和经验。原 schema 1 台账无需迁移。[字段示例](references/execution.md)
 - `--baseline` 按每个候选与指定基线的有效交集配对，给出逐项差、样本标准差、覆盖和缺失。全组共同均值单独保留。
+
+历史开发对照没有证明 Skill 在短程任务上稳定优于强模型原生能力。这是停止扩大同构评测、转向真实开放研究的依据，不是对长期科研 Harness 的否定。
 
 从仓库根目录可用下面的命令做离线核对。最后一行适用于已有台账的项目。真实模型评测另见[开发协议](evaluations/dev/README.md)。
 
