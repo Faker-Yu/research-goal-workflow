@@ -66,17 +66,52 @@ Skill 首先追问用户要作出的决定，以及什么观察会改变这个�
 | `status` / `report` | 查看状态、预算、产物和完整 Markdown 记录 |
 | `strategy propose/assess/rollback` | 验证、启用或回退项目级策略 |
 
-## 快速开始
+## 安装到 Codex
 
-要求 Python 3.9 或更高版本，不需要安装第三方包：
+在 macOS 或 Linux 上，将对应版本克隆到用户级 Skill 目录。运行器要求 Python 3.9 或更高版本，不需要安装第三方包。
 
 ```bash
-git clone https://github.com/Faker-Yu/research-goal-workflow.git
-cd research-goal-workflow
+mkdir -p "$HOME/.agents/skills"
+git clone --branch v0.3.0 https://github.com/Faker-Yu/research-goal-workflow.git \
+  "$HOME/.agents/skills/research-goal-workflow"
+```
+
+保留整个目录，`SKILL.md` 会引用旁边的运行器和参考文档。仅供某个项目使用时，可改装到 `<项目目录>/.agents/skills/research-goal-workflow`。已经装过时更新原副本，不要重复安装；未显示时重启 Codex。参见 [Codex 的 Skill 加载规则](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)。
+
+在 Codex 打开待研究项目，在聊天里提及 `$research-goal-workflow`；CLI 或 IDE 中可以用 `$` 或 `/skills` 选择。
+
+```text
+$research-goal-workflow 帮我起草一个 Goal，弄清 CSV 导入后为何只剩一列。
+只写 Goal，不执行。
+```
+
+```text
+$research-goal-workflow 启动本地诊断，弄清本项目 CSV 导入后为何只剩一列。
+只用本地合成输入，不联网，只写测试产物与台账。最多 2 轮、2 次命令、
+30 秒受管运行。最后说明结论和它所依据的证据。
+```
+
+换聊天续研时，指定同一个项目目录，让 Skill 先核对已有台账，再按原授权和剩余预算接续。
+
+## 一键跑两轮演示
+
+在 macOS 或 Linux 的仓库根目录运行，无需启动 Codex：
+
+```bash
+python3 examples/compression/run_demo.py --out ./demo-output
+```
+
+第一轮检查重复内容能否在无损前提下至少节省 10% 的空间。实测达标后，第二轮用短样本检查收益能否延续；计入压缩封装开销后，文件反而变大。这个有效负结果足以否决对两类样本统一默认开启压缩，但不外推到真实数据。打开 `demo-output/report.md` 可查看证据 ID、轮次衔接与停止理由；日志和原始产物在 `demo-output/.research-loop/runs/`。复跑时指定新的或空的输出目录。
+
+合成测试套件可单独运行：
+
+```bash
 python3 -m unittest discover -s tests -v
 ```
 
-CLI 针对待研究项目运行：
+## CLI 用法
+
+CLI 针对已有项目目录运行。`status` 读取已初始化台账；新项目先用 `init`，完整参数与 JSON 示例见[执行与验收文档](references/execution.md)。
 
 ```bash
 python3 /path/to/research-goal-workflow/scripts/research_loop.py \

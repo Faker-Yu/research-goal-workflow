@@ -67,17 +67,53 @@ This is a project-scoped RSI mechanism, not a claim that one successful trial im
 | `references/strategy.md` | Holdout-based project strategy trials and rollback |
 | `tests/test_research_loop.py` | Synthetic tests for quantitative and non-model loops |
 
-## Quick Start
+## Install in Codex
 
-Requirements: Python 3.9 or newer. No package installation is required.
+For a user-wide installation on macOS or Linux, clone the tagged version into the local skills directory. Python 3.9+ is required for the runner; no Python packages are needed.
 
 ```bash
-git clone https://github.com/Faker-Yu/research-goal-workflow.git
-cd research-goal-workflow
+mkdir -p "$HOME/.agents/skills"
+git clone --branch v0.3.0 https://github.com/Faker-Yu/research-goal-workflow.git \
+  "$HOME/.agents/skills/research-goal-workflow"
+```
+
+Keep the entire folder: `SKILL.md` links to the runners and references beside it. For a project-only installation, use `<project>/.agents/skills/research-goal-workflow` instead. If you already installed this skill, update that copy rather than adding a duplicate. Reopen Codex if the skill does not appear. See [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills).
+
+Open the project you want to investigate and mention `$research-goal-workflow` in a Codex chat. In the CLI or IDE, use `$` or `/skills` to select it:
+
+```text
+$research-goal-workflow Draft a Goal for determining why a CSV import
+collapses into one column. Only write the Goal; do not run anything.
+```
+
+```text
+$research-goal-workflow Investigate the CSV issue in this project.
+Use only local synthetic inputs, with no network access. Write only test
+artifacts and the ledger. Allow at most 2 rounds, 2 commands and 30 seconds
+of managed execution. Report the evidence behind the final decision.
+```
+
+To continue in a later chat, specify the same project directory and ask the skill to check the existing ledger and resume within the original scope and budget.
+
+## Run the Two-Round Demo
+
+From the repository root, run this on macOS or Linux (no Codex session required):
+
+```bash
+python3 examples/compression/run_demo.py --out ./demo-output
+```
+
+Round 1 measures whether a repetitive fixture saves at least 10% with exact reconstruction. The observed gain triggers a second round on a short fixture, where the complete compressed file can be larger than the input. That valid negative result rules out enabling compression by default for both sample types, within this demo only. Open `demo-output/report.md` for evidence IDs, the round transition, and the stop decision. Logs and raw outputs are in `demo-output/.research-loop/runs/`. Choose a new or empty directory for another run.
+
+Run the synthetic test suite separately:
+
+```bash
 python3 -m unittest discover -s tests -v
 ```
 
-The CLI is invoked against the project being investigated:
+## CLI Reference
+
+The CLI is invoked against an existing project. `status` reads an initialized ledger; use `init` for a new project and see [the JSON examples](references/execution.md) for the full command contract.
 
 ```bash
 python3 /path/to/research-goal-workflow/scripts/research_loop.py \
