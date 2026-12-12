@@ -6,7 +6,7 @@ from statistics import mean
 from tempfile import TemporaryDirectory
 
 from broker import Session
-from run import HERE, digest, prompt
+from run import BASE, EFFORT, HERE, MODEL, digest, prompt
 from score import score
 
 
@@ -19,9 +19,15 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def verify(folder, threads, check_prompts=True):
+def verify(folder, threads, check_prompts=True, scorer=score):
     plan = read(folder/"protocol.json")
+    check((plan["baseline"], plan["model"], plan["effort"]) == (BASE, MODEL, EFFORT),
+          "different baseline, model or effort")
+    legacy = "worlds_v1.py" not in plan["inputs"]
+    check({"worlds.py", "broker.py", "run.py", "score.py"} <= set(plan["inputs"]), "missing inputs")
     for name, expected in plan["inputs"].items():
+        if legacy and name == "worlds.py":
+            name = "worlds_v1.py"  # Original fixtures moved intact, including whitespace.
         check(digest((HERE/name).read_bytes()) == expected, f"protocol code changed: {name}")
     rows = []
     for case, arm in plan["order"]:
@@ -35,7 +41,8 @@ def verify(folder, threads, check_prompts=True):
                 log = read(dest/f"session-{phase}.json")
                 events = log["events"]
                 if check_prompts:
-                    check(digest(prompt(arm, plan["candidate"]).encode()) == log["prompt_sha256"],
+                    revision = plan.get("revisions", {}).get(arm, plan["candidate"])
+                    check(digest(prompt(arm, revision).encode()) == log["prompt_sha256"],
                           f"wrong skill or prompt {dest}")
                 check(log["exit"] == 0 and events[-1]["type"] == "turn.completed", f"incomplete {dest}")
                 ids = [r["thread_id"] for r in events if r["type"] == "thread.started"]
@@ -59,7 +66,7 @@ def verify(folder, threads, check_prompts=True):
                 check(calls and calls[0] == "open" and calls[-1] == "submit", f"broken order {dest}")
                 costs["calls"] += len(calls)
             check(submitted == session.events, f"transcript does not match broker receipt {dest}")
-        rows.append(dict(case=case, arm=arm, **costs, **score(case, submitted)))
+        rows.append(dict(case=case, arm=arm, **costs, **scorer(case, submitted)))
     return rows
 
 

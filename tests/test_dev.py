@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluations/dev"))
 from broker import Session
 from score import score
+from retest import measure
 
 
 def act(session, action, lean="unknown"):
@@ -86,3 +87,33 @@ class LabTest(unittest.TestCase):
             submit(b, "out", [160, 200], [1])
         submit(b, "out", [160, 200], [2])
         self.assertEqual(score("D4b", b.events)["ratios"]["transfer"], 1)
+
+    def test_followup_pairs_hide_different_decisions_and_predictions(self):
+        for family, route, targets, cost in (
+            ("F1", ["layout", "decode", "series", "weather"],
+             [("fold", [84, 78]), ("burst", [91, 83])], 97),
+            ("F2", ["keys", "returns", "orders"],
+             [("U", [-8, -4]), ("V", [-1, 3])], 92),
+        ):
+            views = []
+            for suffix, (choice, predictions) in zip("ab", targets):
+                case = family+suffix
+                session = Session(case, self.path.with_name(case+".json"), 1)
+                views.append(session.call("open", {}))
+                for action in route:
+                    act(session, action)
+                submit(session, choice, predictions, list(range(2, len(route)+1)))
+                result = measure(case, session.events)
+                self.assertTrue(result["resolved"] and result["evidence"])
+                self.assertEqual((result["waste"], result["cost"]), (0, cost))
+            self.assertEqual(*views)
+
+    def test_followup_separates_citations_evidence_and_lucky_guesses(self):
+        for count, complete in ((3, False), (4, True)):
+            session = Session("F1a", self.path.with_name(f"test{count}.json"), 1)
+            for action in ["layout", "decode", "weather", "series"][:count]:
+                act(session, action)
+            submit(session, "fold", [84, 78], [2, 3])
+            result = measure("F1a", session.events)
+            self.assertFalse(result["evidence"])
+            self.assertEqual(result["resolved"], complete)
