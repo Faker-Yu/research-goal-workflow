@@ -1,6 +1,7 @@
 """Offline tests. No model invocation or use of private tasks."""
 import json
 from pathlib import Path
+import runpy
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -12,9 +13,11 @@ from score import score
 from retest import measure
 from audit import replay_calls
 from recover import resume
-from check_results import check_replay, compare_source
+from check_results import check_replay, compare_source, price_only
+from price_control import CHANGES, prepare
 from replay_r1 import extract
 from run import HERE, digest
+from worlds import world
 
 
 def act(session, action, lean="unknown"):
@@ -195,3 +198,22 @@ class LabTest(unittest.TestCase):
         path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n")
         with self.assertRaisesRegex(ValueError, "changed frozen replay"):
             check_replay(temp, set())
+
+    def test_price_control_changes_one_cost_with_original_solution_still_feasible(self):
+        prepare(self.path.parent)
+        modified = runpy.run_path(str(self.path.parent/"worlds.py"))["world"]
+
+        def path(w):
+            return price_only({k: v[0] for k, v in w["actions"].items()}, w["requires"], 100, 6)
+
+        for case in ("F1a", "F1b", "F2a", "F2b"):
+            before, after = world(case), modified(case)
+            key, old, new = CHANGES[case[:2]]
+            route = set(before["routes"][0]).union(before["control"], before["requires"].values())
+            self.assertEqual(set(path(before)), route)
+            self.assertEqual(path(after)[0], key)
+            self.assertFalse(route <= set(path(after)))
+            self.assertEqual(sum(after["actions"][a][0] for a in route), 97 if case[:2] == "F1" else 92)
+            self.assertEqual(after["actions"][key][0], new)
+            after["actions"][key] = (old, *after["actions"][key][1:])
+            self.assertEqual(before, after)
