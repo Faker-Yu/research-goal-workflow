@@ -6,7 +6,7 @@
 
 ## v0.5.0 开发分支
 
-`research-v0.5.0` 保留稳定版 v0.4.1。首次行为对照的 8 个开发变体中，alpha.1 和稳定版逐题得分相同，均为 91.6137/100。alpha.2 针对遗漏的独立重复和选优敏感性作了两处调整。见[开发结果与复算](evaluations/dev/RESULTS.md)。目前没有足够证据晋级。
+`research-v0.5.0` 保留稳定版 v0.4.1。首轮 8 道开发题中，alpha.1 和稳定版逐题同分，平均 91.6137/100。alpha.2 修订了实验预算和选优敏感性检查。在另 4 道复测题上，三个版本均解决 4/4，平均 93.7000/100。两轮计分规则不同，均未观察到相对稳定版的决策提升。见[开发结果与复算](evaluations/dev/RESULTS.md)。暂不进入正式留出评测。
 
 - [科学发现](references/scientific-discovery.md)涵盖换观察单位、按可验证性选问题、保留可预测的中间发现和按反证转向。简单复算保持短流程。
 - `plan` 可带 `question`、`forecast`，`review` 可带 `measurement`、`discovery`。`frontier` 只读复核问题、重开条件和经验。原 schema 1 台账无需迁移。[字段示例](references/execution.md)

@@ -1,0 +1,42 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "orders",
+      "lean": "unknown",
+      "question": "两家四个配置各有多少订单通过初审，按什么标识记录？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "keys",
+      "lean": "unknown",
+      "question": "撤销档案中的关联键分别对应哪家系统的哪个配置？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "returns",
+      "lean": "unknown",
+      "question": "用关联键回查，U、V 各配置的初审通过订单中分别撤销多少单？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "U",
+      "prediction": [
+        -8,
+        -4
+      ],
+      "cite": [
+        1,
+        2,
+        3
+      ],
+      "finding": "扣除撤销后，U 各配置交付数为 [88,87,86,85]，V 为 [80,89,79,78]。依次停用编号 1 至 4，两家各选剩余最优配置时，V 减 U 为 [2,-8,1,1]。四种情形等可能且计数保持不变时，U 每 100 单预期交付 87.75 单，比 V 多 1 单。"
+    }
+  }
+]

@@ -6,7 +6,7 @@
 
 ## v0.5.0 development branch
 
-`research-v0.5.0` preserves the v0.4.1 baseline. In the first eight development variants, alpha.1 tied v0.4.1 on every task at 91.6137/100 overall. Alpha.2 revises how the agent budgets for independent measurements and tests sensitivity to selection. See the [results and reproduction steps](evaluations/dev/RESULTS.md). The development gate has not been met.
+`research-v0.5.0` preserves the v0.4.1 baseline. Alpha.1 tied v0.4.1 on all eight development variants at 91.6137/100 overall. Alpha.2 revises how the agent budgets for independent measurements and tests sensitivity to selection. All three versions solved 4/4 follow-up tasks at 93.7000/100 under a separate rubric. Neither comparison showed a decision advantage over v0.4.1. The formal holdout remains unused. See the [results and reproduction steps](evaluations/dev/RESULTS.md).
 
 - [Discovery guidance](references/scientific-discovery.md) covers changing the unit of observation, choosing tractable questions, retaining predictive intermediate findings and revising hypotheses after counterexamples.
 - `plan` accepts optional `question` and `forecast` fields. `review` can link `measurement` and `discovery` to evidence. The read-only `frontier` view rechecks questions, reopening criteria and reusable experience on schema 1. [Field examples](references/execution.md)

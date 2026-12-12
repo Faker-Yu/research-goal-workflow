@@ -1,0 +1,42 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "orders",
+      "lean": "unknown",
+      "question": "两家各编号的初审通过数是多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "keys",
+      "lean": "unknown",
+      "question": "结案档案的撤销记录如何关联到系统和配置编号？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "returns",
+      "lean": "unknown",
+      "question": "按订单映射回各编号后，两家各有多少笔初审通过订单被撤销？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "U",
+      "prediction": [
+        -8,
+        -4
+      ],
+      "cite": [
+        1,
+        2,
+        3
+      ],
+      "finding": "扣除撤销后，按停用编号1至4，V相对U的交付差依次为+2、−8、+1、+1。四种情形等概率时，U平均每100单多交付1单。结论依赖各配置交付数保持不变。"
+    }
+  }
+]

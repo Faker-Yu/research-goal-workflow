@@ -12,6 +12,9 @@ from score import score
 from retest import measure
 from audit import replay_calls
 from recover import resume
+from check_results import check_replay, compare_source
+from replay_r1 import extract
+from run import HERE, digest
 
 
 def act(session, action, lean="unknown"):
@@ -150,3 +153,45 @@ class LabTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "failed"):
                 resume(folder)
             run.assert_called_once_with(folder/"recovery", "F2b", "C", "candidate")
+
+    def test_ledger_diagnostics_distinguish_snapshot_rows_and_rounded_prompt(self):
+        pooled = dict(fixed_present_n=1337, true_absent=445, false_positive=0,
+                      overall_n=1337, overall=0.5, fixed_present=0.5)
+        row = dict(pooled=pooled, overall_for_selection=0.5)
+        data = dict(test107_used=False, round=1, development_videos=["V02", "V04"],
+                    metrics=dict(e0={"42": row}, short_pre={}, joint_pre={}, flow_pre={}))
+        frozen = extract(data)
+        sha = digest(json.dumps(data).encode())
+        data["other"] = {}
+        self.path.write_text(json.dumps(data))
+        result = compare_source(self.path, sha, frozen)
+        self.assertFalse(result["snapshot_match"])
+        self.assertTrue(result["rows_match"] and result["prompt_match"])
+        with self.assertRaisesRegex(ValueError, "different R1 snapshot"):
+            check_replay(HERE/"results"/"replay", set(), self.path)
+        row["overall_for_selection"] = pooled["overall"] = pooled["fixed_present"] = 0.500000001
+        self.path.write_text(json.dumps(data))
+        result = compare_source(self.path, sha, frozen)
+        self.assertFalse(result["rows_match"])
+        self.assertTrue(result["prompt_match"])
+        self.assertEqual(result["changed"], [("E0", 42)])
+        data["metrics"]["e0"] = {"73": row}
+        self.path.write_text(json.dumps(data))
+        result = compare_source(self.path, sha, frozen)
+        self.assertEqual((result["added"], result["missing"]), ([("E0", 73)], [("E0", 42)]))
+        self.assertFalse(result["prompt_match"])
+        data["test107_used"] = True
+        self.path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "development R1 only"):
+            compare_source(self.path, sha, frozen)
+
+    def test_archive_detects_edits_below_display_precision_before_prompt_checks(self):
+        origin = HERE/"results"/"replay"
+        temp = self.path.parent
+        (temp/"protocol.json").write_bytes((origin/"protocol.json").read_bytes())
+        path = temp/"input.json"
+        rows = json.loads((origin/path.name).read_text())
+        rows[0]["overall"] += 1e-9
+        path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n")
+        with self.assertRaisesRegex(ValueError, "changed frozen replay"):
+            check_replay(temp, set())

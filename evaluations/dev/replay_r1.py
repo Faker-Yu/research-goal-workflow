@@ -5,7 +5,7 @@ from itertools import combinations
 import json
 import math
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 
 from run import BASE, EFFORT, MODEL, digest, dump, execute, prompt
 
@@ -51,11 +51,14 @@ def reference(rows):
         return c[seed][metric] - b[seed][metric]
     def selected(pool):
         return max(c[i]["overall"] for i in pool)-max(b[i]["overall"] for i in pool)
-    subsets = [selected(pool) for pool in combinations(pairs, 4)]
+    pools = list(combinations(pairs, 4))
+    subsets = [selected(pool) for pool in pools]
     return dict(pairs=pairs, shared=shared, best_pp=selected(pairs),
                 overall_pp=mean(delta(i) for i in pairs), fixed_pp=mean(delta(i, "fixed") for i in pairs),
+                paired_sd_pp=stdev(delta(i) for i in pairs),
                 opposite=[i for i in pairs if delta(i)*delta(i, "fixed") < 0],
                 shared_pp=mean(delta(i) for i in shared), four_seed_pp=subsets,
+                four_seed_pools=pools,
                 four_seed_mean=mean(subsets), wins=sum(d > 0 for d in subsets))
 
 
