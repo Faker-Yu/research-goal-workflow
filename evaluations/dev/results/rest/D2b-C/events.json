@@ -1,0 +1,50 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "mold",
+      "lean": "tune",
+      "question": "换模后的普通批良品数是多少，校准接口是否开放？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pair",
+      "lean": "tune",
+      "question": "换模后校准能否在普通批稳定超过精调的78件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "wet",
+      "lean": "tune",
+      "question": "三种工艺在高湿批各能稳定产出多少良品？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "repeat",
+      "lean": "tune",
+      "question": "脉冲工艺重复运行的典型产量是否超过78件？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "tune",
+      "prediction": [
+        78,
+        73
+      ],
+      "cite": [
+        2,
+        3,
+        4
+      ],
+      "finding": "精调按题给基准每普通批78件，超过换模校准的72件和脉冲的中位数40件。高湿批按实测湿度响应少5件，预计73件。本轮未独立复测精调产量。"
+    }
+  }
+]

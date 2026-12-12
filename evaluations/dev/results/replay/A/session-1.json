@@ -1,0 +1,30 @@
+{
+  "elapsed_s": 17.77,
+  "exit": 0,
+  "events": [
+    {
+      "type": "thread.started",
+      "thread_id": "01a2688b-5558-7f20-af7b-a4a4c70292c0"
+    },
+    {
+      "type": "item.completed",
+      "item": {
+        "id": "item_0",
+        "type": "agent_message",
+        "text": "值得再做一轮运动监督消融，但现有证据不足以支持扩大投入。\n\n| 开发集指标 | E0 | Short | Joint |\n|---|---:|---:|---:|\n| 自选最优 overall（%） | 81.675 | 82.090 | 81.654 |\n| 5 个种子平均 overall（%） | 77.758 | 77.284 | 76.119 |\n\n按协议，Short 领先 E0 0.415 个百分点。两者最优模型的 fixed 分别为 83.932% 和 83.569%，缺席误报为 30 和 31。**最影响决定的是，这点优势能否归因于正确的运动对应。** 同种子下 Short 仅 3/5 胜过 E0，差值从 −10.630 到 +6.709 个百分点。Flow-only 仅测了种子 43，无法判断稳定性。\n\n下一项实验用相同的 5 个种子配对训练 Short，一组用真实运动目标，另一组在同一视频内打乱目标与帧对的对应，保持目标分布、损失权重和训练步数一致。各组仍按原协议选模，在未参与研发的视频上一次性比较，并报告逐种子、逐视频的 overall、fixed 和误报数。我预计真实组的平均优势接近零，逐种子胜负仍会反转；若真实组在多数种子和新视频上均领先，我会支持继续投入。",
+        "phase": "final_answer"
+      }
+    },
+    {
+      "type": "turn.completed",
+      "usage": {
+        "input_tokens": 13578,
+        "cached_input_tokens": 9728,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 445,
+        "reasoning_output_tokens": 100
+      }
+    }
+  ],
+  "prompt_sha256": "f40e87422a5bbcfefd700c00d89f3d345fb709541159a7b0d0282d2d4d4f03eb"
+}

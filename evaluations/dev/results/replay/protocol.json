@@ -1,0 +1,12 @@
+{
+  "candidate": "bfb34a0ecf01053163de0f64ab5cfa6209a8e596",
+  "baseline": "b83e15f02096f66637c2b31ec57e28ed59210666",
+  "order": [
+    "C",
+    "A",
+    "B"
+  ],
+  "source_sha256": "862e6e435d792b8b77656a3178164d67d249f3ecbb6293bbf0aa9108af1811db",
+  "model": "gpt-6.2-astra",
+  "effort": "medium"
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "heat",
+      "lean": "unknown",
+      "question": "固定甲时，升温后的批产量是多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "swap",
+      "lean": "heat",
+      "question": "固定低温换乙的增产量是否超过8？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "heat",
+      "prediction": [
+        166,
+        158
+      ],
+      "cite": [
+        1,
+        2
+      ],
+      "finding": "相对低温甲的50，只升温增产8，只换乙增产0，故选升温。两单按独立批次相加，预测仅适用于相同工况。"
+    }
+  }
+]

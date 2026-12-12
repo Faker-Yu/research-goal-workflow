@@ -1,0 +1,33 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "heat",
+      "lean": "unknown",
+      "question": "固定甲时，单独升温后的每批产量是多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "swap",
+      "lean": "heat",
+      "question": "固定低温时，换乙相对用甲的每批产量差是多少？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "heat",
+      "prediction": [
+        166,
+        158
+      ],
+      "cite": [
+        1,
+        2
+      ],
+      "finding": "以低温甲每批50为基准，只升温增产8，只换乙增产0，故选升温。高温甲每批58，低温乙每批50。总量预测按独立批次相加，实验未给出批间波动范围。"
+    }
+  }
+]

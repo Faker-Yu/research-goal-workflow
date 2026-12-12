@@ -18,6 +18,7 @@ Codex 调用 [research_loop.py](../scripts/research_loop.py)，用户只在聊�
 |---|---|
 | `status [--round N]` | 只读。查看现状、预算、冻结协议、运行 ID、状态和产物路径 |
 | `brief [--topic ID] [--limit N]` | 只读。查看总契约、剩余预算、当前研究策略、最新目标以及最近 N 个已验收轮次，默认 5 轮。主题仅筛选历史 |
+| `frontier` | 只读。按问题 ID 汇总最新发现、暂缓及重开条件、关闭问题、受损来源和候选经验。全历史核验可能较慢 |
 | `init contract.json` | 首次执行，锁定总契约；只写 Goal 不调用 |
 | `plan round.json` | 仅首轮，冻结判别问题、对照、命令和预算 |
 | `run N JOB_ID` | 运行已冻结的指定命令一次，保存退出状态、输入指纹、日志和产物。非零退出后也要读回执 |
@@ -109,6 +110,34 @@ next 可以引用部分证据，但会检查当轮有效验收的完整证据集
 ```
 
 可使用两个受管运行、两次登记或两者组合。跨轮复核时，在本轮登记获准保存的旧原始证据快照，标明原 ID、来源和版本，先核对旧轮完整性。revises 仅表达认识修订关系。每个来源至少要有一份另一方没有的产物或登记文件。日志不计为独立材料。CLI 检查文件路径、证据引用和说明，重复拷贝、共享数据和分析偏差仍需研究者识别。仅复算相同输入可以佐证计算，不能据此声称跨样本泛化。来源独立性不足时用 tentative。旧记录保留原状态，brief 和 report 会提示缺少明确来源。
+
+## 可选的预测和下一问题
+
+在 `plan` 或 `next.round` 的原有字段外，可加入以下字段。`question` 标明本轮在追踪哪个问题。`forecast` 冻结一项闭区间预测。点预测将上下界设成同一数值。保留原有的文字 `prediction`。
+
+```json
+{
+  "question": "queue-loss",
+  "forecast": {"condition": "new-shift", "metric": "loss", "low": 1, "high": 3}
+}
+```
+
+例如在执行完毕后登记原始 `counts.json`，其内容为 `{"condition":"new-shift","loss":5}`。在有效 `review` 中使用真实证据 ID 和项目相对路径。引用的文件必须是该证据的已核验文件。运行器会按字段读取数值，在回执中写入 `value` 与 `hit`。本例会得到 5 和 false。缺测时保留无效或不足的验收，不得改写预测。预登记本身不能证明研究者没接触过目标材料。由验证者另查数据暴露和文件选择机会。
+
+```json
+{
+  "measurement": {"evidence":"record:1:counts","file":"counts.json","key":"loss"},
+  "discovery": {
+    "question":"clock-drift", "ask":"两端计时差能否解释延迟？",
+    "impact":"会改变优先修复的组件", "state":"parked",
+    "reopen":"获得两端时钟同步日志", "next_check":"同步后比较同一批事件",
+    "experience":{"when":"存在跨设备时间戳","action":"先检查时钟",
+                  "except":"同一时钟","recheck":"更换采集设备时"}
+  }
+}
+```
+
+`discovery` 与预测可分别使用。只有有效验收才能产生发现，主假设被反驳时也能记录新问题。`state` 可选 `open`、`parked`、`closed`，暂缓时填写 `reopen`。按同一问题 ID 提交更新，旧版仍在 `report`，受损时 `frontier` 标为 `flagged`。旧 `insight` 仅提供待核对的下一步。`experience` 为候选经验，不自动启用。可选 `tool` 填 `path`、`test` 和 `contract`，前两项分别引用已核验的项目工具文件和测试证据。工具适用性、反例和测试是否通过需在复用前核对。
 
 ## 中断后接续
 

@@ -10,6 +10,16 @@ SCOREBOARD = Path(__file__).resolve().parents[1] / "scripts" / "scoreboard.py"
 
 
 class ScoreboardTest(unittest.TestCase):
+    def test_pairwise_coverage_independent_of_sparse_arm(self):
+        runs = ("method,seed,error,status\nA,1,8,ok\nA,2,12,ok\nB,1,10,ok\n"
+                "B,2,10,ok\nC,1,9,ok\nC,2,,failed\nD,3,5,ok\n")
+        text = self.render("csv", runs, "--baseline", "A", "--status", "status", "--direction", "lower")
+        self.assertIn("B | 2/2 | 0 | 2/2 | 1: +2, 2: -2 | 0 | 2.8284271 | 1/2", text)
+        self.assertIn("C | 1/2 | — | 1/2 | 1: +1 | 1 | — | 0/1 | 2", text)
+        self.assertIn("D | 1/1 | — | 0/3 | — | — | — | — | 1, 2 | 3", text)
+        self.assertIn("baseline", self.render("csv", runs, "--baseline", "unknown", "--status", "status",
+                                              "--direction", "higher", code=2))
+
     def render(self, suffix, content, *options, code=0):
         with TemporaryDirectory() as folder:
             path = Path(folder) / ("scores." + suffix)

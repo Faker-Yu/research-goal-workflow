@@ -138,6 +138,46 @@ class ResearchLoopTest(unittest.TestCase):
         item = next(item for item in receipt["outputs"] if Path(item["path"]).name == name)
         return json.loads((self.root / item["path"]).read_text(encoding="utf-8"))
 
+    def test_forecast_measured_from_raw_evidence_and_frontier(self):
+        self.project("frontier", runs=0, seconds=0)
+        plan = self.round(question="lag", forecast=dict(condition="shift", metric="rate", low=3, high=5))
+        self.call("plan", spec=plan)
+        self.call("plan", spec=plan, code=2)
+        data = self.root / "point.json"
+        data.write_text('{"condition":"shift","rate":6}', encoding="utf-8")
+        key = self.call("record", 1, spec=dict(id="m", files=[data.name], source="run",
+                                               locator="row1", observation="point"))["id"]
+        review = self.verdict(key, finding="refuted")
+        self.call("review", 1, spec=review, code=2, error="Missing measurement")
+        review["measurement"] = dict(evidence=key, file=data.name, key="wrong")
+        self.call("review", 1, spec=review, code=2, error="frozen metric")
+        review["measurement"]["key"] = "rate"
+        review["discovery"] = dict(question="delayed", ask="Clock drift?", impact="timing",
+                                   next_check="new sensor", state="parked")
+        self.call("review", 1, spec=review, code=2, error="reopen")
+        review["discovery"].update(reopen="sensor ready", experience={
+            "when": "two clocks", "action": "sync", "except": "one clock", "recheck": "device change"})
+        measurement = self.call("review", 1, spec=review)["review"]["measurement"]
+        self.assertEqual((measurement["value"], measurement["hit"]), (6, False))
+        front = self.call("frontier")
+        self.assertEqual(front["parked"][0]["from_question"], "lag")
+        self.assertEqual(front["experience"][0]["candidate"]["action"], "sync")
+        self.assertIn("sensor ready", self.call("report"))
+        data.write_text('{"condition":"shift","rate":3}', encoding="utf-8")
+        front = self.call("frontier")
+        self.assertEqual((front["parked"], front["experience"]), ([], []))
+        self.assertEqual(front["flagged"][0]["question"], "delayed")
+
+    def test_invalid_forecast_and_unverified_discovery(self):
+        self.project("invalid", runs=0, seconds=0)
+        self.call("plan", spec=self.round(forecast={"condition":"a", "metric":"rate", "low":9, "high":1}),
+                  code=2, error="Invalid forecast")
+        self.call("plan", spec=self.round())
+        verdict = self.verdict(validity="invalid", finding="not_evaluated")
+        self.call("review", 1, spec=dict(verdict, discovery={}), code=2, error="valid evidence")
+        self.call("review", 1, spec=verdict)
+        self.assertEqual(self.call("frontier")["open"], [])
+
     @POSIX
     def test_opposite_quantitative_results_lead_to_different_second_rounds(self):
         outcomes = []

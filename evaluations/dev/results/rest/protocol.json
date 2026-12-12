@@ -1,0 +1,88 @@
+{
+  "baseline": "b83e15f02096f66637c2b31ec57e28ed59210666",
+  "candidate": "bfb34a0ecf01053163de0f64ab5cfa6209a8e596",
+  "order": [
+    [
+      "D4b",
+      "A"
+    ],
+    [
+      "D2b",
+      "B"
+    ],
+    [
+      "D2b",
+      "C"
+    ],
+    [
+      "D3a",
+      "A"
+    ],
+    [
+      "D2b",
+      "A"
+    ],
+    [
+      "D4a",
+      "B"
+    ],
+    [
+      "D4a",
+      "A"
+    ],
+    [
+      "D4a",
+      "C"
+    ],
+    [
+      "D2a",
+      "A"
+    ],
+    [
+      "D4b",
+      "C"
+    ],
+    [
+      "D3a",
+      "B"
+    ],
+    [
+      "D3b",
+      "B"
+    ],
+    [
+      "D3b",
+      "C"
+    ],
+    [
+      "D2a",
+      "C"
+    ],
+    [
+      "D2a",
+      "B"
+    ],
+    [
+      "D4b",
+      "B"
+    ],
+    [
+      "D3b",
+      "A"
+    ],
+    [
+      "D3a",
+      "C"
+    ]
+  ],
+  "seed": 20261212,
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "cli": "codex-cli 0.176.0-alpha.10",
+  "inputs": {
+    "run.py": "6c1e830f677f9ca2f3ade801d58cc8c7bce453289045058044851c1136e52f74",
+    "worlds.py": "443ebda9fc2851a1784d0a84f421ec13e96f3d2cbbd2a456bc3a64072786dd10",
+    "broker.py": "51b0e0109b64fe174ff4db817f076f1311261f8b1642b5bf9fec0e0864b7b2e7",
+    "score.py": "e44577fd87d8eb41cd0ff6deea8df4a90f8d45c87ec8a0f880659de152c377e3"
+  }
+}

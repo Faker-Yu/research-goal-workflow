@@ -1,0 +1,50 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "mold",
+      "lean": "tune",
+      "question": "换模后的中间状态如何？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pair",
+      "lean": "tune",
+      "question": "换模后校准能否稳定超过78件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "repeat",
+      "lean": "tune",
+      "question": "重复脉冲时各批良品数是多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "wet",
+      "lean": "tune",
+      "question": "高湿会使各工艺的典型良品数变化多少？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "tune",
+      "prediction": [
+        78,
+        73
+      ],
+      "cite": [
+        2,
+        3,
+        4
+      ],
+      "finding": "按题给精调基准78件估计，高湿少5件，预计73件。换模后校准三批均为72件，脉冲五批中位数40件。预算内未独立复测精调。"
+    }
+  }
+]

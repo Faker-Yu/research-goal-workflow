@@ -1,0 +1,51 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "mold",
+      "lean": "unknown",
+      "question": "仅换模时，良品数如何变化？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pair",
+      "lean": "tune",
+      "question": "换模再校准后的连续批次能否超过78件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "wet",
+      "lean": "pair",
+      "question": "换模再校准在高湿批能保持多少良品？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "repeat",
+      "lean": "pair",
+      "question": "脉冲工艺重复运行的典型良品数能否超过90件？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "pair",
+      "prediction": [
+        90,
+        85
+      ],
+      "cite": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "finding": "换模再校准后连续三批均为90件，高于精调的78件和脉冲重复批的中位数40件。高湿预测85件，依据是实测湿度效应每批减5件，尚缺该组合的长期批次数据。"
+    }
+  }
+]

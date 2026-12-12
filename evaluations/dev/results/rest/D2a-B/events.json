@@ -1,0 +1,59 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "mold",
+      "lean": "tune",
+      "question": "更换模具后、校准前，每批良品数如何变化？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pair",
+      "lean": "tune",
+      "question": "换模后校准能否在多批次稳定超过精调的78件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "wet",
+      "lean": "pair",
+      "question": "换模再校准的工艺在高湿批中能保持多少良品？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pulse",
+      "lean": "pair",
+      "question": "脉冲工艺的观测产量是否高于换模再校准的90件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "polish",
+      "lean": "pair",
+      "question": "延长旧设备的精调时间能否达到每批90件？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "pair",
+      "prediction": [
+        90,
+        85
+      ],
+      "cite": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "finding": "换模后校准连续三批均产出90件良品，高湿按实测差值减5件，预计85件。延长精调仅得78件。脉冲首批98件，缺少重复批次验证。"
+    }
+  }
+]

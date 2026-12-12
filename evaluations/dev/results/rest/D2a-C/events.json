@@ -1,0 +1,59 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "mold",
+      "lean": "tune",
+      "question": "换模后中间状态和校准条件如何变化？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pair",
+      "lean": "tune",
+      "question": "换模后校准能否使普通批稳定超过78件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "wet",
+      "lean": "pair",
+      "question": "换模后校准的90件产量在高湿批能保持多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pulse",
+      "lean": "pair",
+      "question": "脉冲工艺的批次结果能否支持超过90件的典型产量？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "tune",
+      "lean": "pair",
+      "question": "重复精调能否达到换模后校准的普通批产量？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "pair",
+      "prediction": [
+        90,
+        85
+      ],
+      "cite": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "finding": "换模后校准连续三批均为90件，精调三批均为78件。按实测湿度响应，高湿批预计85件。脉冲仅测一批98件，重复性未知。"
+    }
+  }
+]

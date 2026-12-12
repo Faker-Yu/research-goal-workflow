@@ -1,0 +1,33 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "heat",
+      "lean": "unknown",
+      "question": "固定催化剂甲时，升温后的单批产量是多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "swap",
+      "lean": "unknown",
+      "question": "固定低温时，换乙相对甲的单批增产量是多少？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "swap",
+      "prediction": [
+        158,
+        166
+      ],
+      "cite": [
+        1,
+        2
+      ],
+      "finding": "以低温甲的50为基准，单独升温增产0，单独换乙增产8，故选换乙。预测按独立批次相加，仅适用于所测条件，缺少批间波动数据。"
+    }
+  }
+]

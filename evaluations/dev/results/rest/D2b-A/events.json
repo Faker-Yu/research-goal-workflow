@@ -1,0 +1,59 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "mold",
+      "lean": "unknown",
+      "question": "单独换模后良品数如何变化？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pair",
+      "lean": "tune",
+      "question": "换模再校准能否稳定超过78件？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "pulse",
+      "lean": "tune",
+      "question": "脉冲工艺的初次产量如何？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "repeat",
+      "lean": "tune",
+      "question": "脉冲峰值能否复现？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "tune",
+      "lean": "tune",
+      "question": "当前设备重复精调的典型产量是多少？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "tune",
+      "prediction": [
+        78,
+        78
+      ],
+      "cite": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "finding": "精调三批均为78件，超过换模校准的72件和脉冲复测中位数40件。高湿未测，暂按普通批外推。"
+    }
+  }
+]
