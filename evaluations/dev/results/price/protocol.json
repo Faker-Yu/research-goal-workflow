@@ -1,0 +1,72 @@
+{
+  "baseline": "b83e15f02096f66637c2b31ec57e28ed59210666",
+  "candidate": "3d558229c685878c9536518d35d183e8bac9ed35",
+  "revisions": {
+    "B": "b83e15f02096f66637c2b31ec57e28ed59210666",
+    "C": "bfb34a0ecf01053163de0f64ab5cfa6209a8e596",
+    "D": "3d558229c685878c9536518d35d183e8bac9ed35"
+  },
+  "seed": 20261213,
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "order": [
+    [
+      "F1a",
+      "D"
+    ],
+    [
+      "F1a",
+      "C"
+    ],
+    [
+      "F2b",
+      "C"
+    ],
+    [
+      "F1a",
+      "B"
+    ],
+    [
+      "F2a",
+      "B"
+    ],
+    [
+      "F1b",
+      "B"
+    ],
+    [
+      "F2b",
+      "B"
+    ],
+    [
+      "F2a",
+      "C"
+    ],
+    [
+      "F2a",
+      "D"
+    ],
+    [
+      "F2b",
+      "D"
+    ],
+    [
+      "F1b",
+      "D"
+    ],
+    [
+      "F1b",
+      "C"
+    ]
+  ],
+  "cli": "codex-cli 0.176.0-alpha.10",
+  "inputs": {
+    "broker.py": "51b0e0109b64fe174ff4db817f076f1311261f8b1642b5bf9fec0e0864b7b2e7",
+    "run.py": "6c1e830f677f9ca2f3ade801d58cc8c7bce453289045058044851c1136e52f74",
+    "score.py": "e44577fd87d8eb41cd0ff6deea8df4a90f8d45c87ec8a0f880659de152c377e3",
+    "worlds_v1.py": "443ebda9fc2851a1784d0a84f421ec13e96f3d2cbbd2a456bc3a64072786dd10",
+    "worlds.py": "584b3c077302c6cf44a69e57111a4cc92a1b518dbf814bb882a99d3536fc706c",
+    "retest.py": "251a673e2b7d1807e0fab36f70f51e0fa69e354c64480144f24065ae8333aba5",
+    "FOLLOWUP.md": "a597a1cc3f772a0a1c498dc47d693ab4d25b651f3a9e61e50d4b260579a1099f"
+  }
+}

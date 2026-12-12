@@ -1,0 +1,51 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "series",
+      "lean": "unknown",
+      "question": "独立五夜的 burst 中位数能否超过64帧？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "layout",
+      "lean": "slow",
+      "question": "重排链路后，解码前的中间态出现了什么变化？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "decode",
+      "lean": "slow",
+      "question": "完成重排并解码后，fold 的五夜完整帧数中位数是否超过64？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "weather",
+      "lean": "fold",
+      "question": "雾夜能见度会使各模式每小时完整回传帧数改变多少？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "fold",
+      "prediction": [
+        84,
+        78
+      ],
+      "cite": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "finding": "fold 完成重排和解码后，五个晴夜每小时完整回传帧数的中位数为84，高于 slow 的64和 burst 的62。雾夜各模式均少6帧，预计 fold 为78帧。晴夜估计基于五夜，雾夜预测依赖实测降幅在下一夜仍适用。"
+    }
+  }
+]

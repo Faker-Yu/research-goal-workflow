@@ -1,0 +1,42 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "orders",
+      "lean": "unknown",
+      "question": "两家各配置初审通过多少单，可作为扣减撤销的基数？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "keys",
+      "lean": "unknown",
+      "question": "结案档案中的撤销记录如何对应供应商和配置编号？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "returns",
+      "lean": "unknown",
+      "question": "将撤销订单映射回各配置后，两家分别要扣掉多少单？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "U",
+      "prediction": [
+        -8,
+        -4
+      ],
+      "cite": [
+        1,
+        2,
+        3
+      ],
+      "finding": "扣除撤销后，按编号1至4停用时，V相对U的交付差依次为+2、−8、+1、+1单。四种情形等可能时，U平均多交付1单。结论以明年各配置交付数维持试办水平为前提。"
+    }
+  }
+]

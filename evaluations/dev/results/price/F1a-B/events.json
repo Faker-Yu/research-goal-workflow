@@ -1,0 +1,51 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "series",
+      "lean": "unknown",
+      "question": "独立五个晴夜中，burst 的完整帧数中位数是否超过 64？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "layout",
+      "lean": "slow",
+      "question": "重排后每小时有多少帧可供解码，最终完整帧数还取决于哪一步？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "decode",
+      "lean": "slow",
+      "question": "启用解码器后，fold 在五个晴夜每小时完整回传多少帧？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "weather",
+      "lean": "fold",
+      "question": "雾夜相对晴夜，各模式每小时完整回传的帧数怎样变化？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "fold",
+      "prediction": [
+        84,
+        78
+      ],
+      "cite": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "finding": "五个晴夜每小时完整回传帧数的中位数为 fold 84、slow 64、burst 62。选择重排后启用解码器的 fold。晴夜预测基于五夜样本，雾夜预测按实测天气差扣除 6 帧。"
+    }
+  }
+]

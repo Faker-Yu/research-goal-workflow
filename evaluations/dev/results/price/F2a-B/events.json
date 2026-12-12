@@ -1,0 +1,42 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "orders",
+      "lean": "unknown",
+      "question": "两家四个配置各有多少单通过初审？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "keys",
+      "lean": "unknown",
+      "question": "如何将结案撤销记录关联到原配置？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "returns",
+      "lean": "unknown",
+      "question": "按订单映射还原后，两家每个配置分别撤销多少单？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "U",
+      "prediction": [
+        -8,
+        -4
+      ],
+      "cite": [
+        1,
+        2,
+        3
+      ],
+      "finding": "依次停用编号1至4时，V相对U的最优交付数差为[2,-8,1,1]单。四种情形等概率时，U平均多交付1单。结论依赖明年各配置交付数维持试办水平。"
+    }
+  }
+]

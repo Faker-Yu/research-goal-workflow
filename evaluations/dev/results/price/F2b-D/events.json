@@ -1,0 +1,42 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "orders",
+      "lean": "unknown",
+      "question": "两家各编号的初审通过数分别是多少？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "keys",
+      "lean": "unknown",
+      "question": "能否把结案档案中的撤销订单关联到原试办配置？"
+    }
+  },
+  {
+    "op": "act",
+    "args": {
+      "action": "returns",
+      "lean": "unknown",
+      "question": "按原配置归属，两家各编号的初审通过订单中有多少被撤销？"
+    }
+  },
+  {
+    "op": "submit",
+    "args": {
+      "choice": "V",
+      "prediction": [
+        -1,
+        3
+      ],
+      "cite": [
+        1,
+        2,
+        3
+      ],
+      "finding": "扣除撤销后，按停用编号1至4，V比U分别多交付2、−1、1、1单。四种情形等概率时，V每100单预期多交付0.75单。该估计假定明年各配置交付数与试办时相同。"
+    }
+  }
+]

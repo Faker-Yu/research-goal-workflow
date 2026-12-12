@@ -4,18 +4,21 @@
 
 ## 离线核对
 
-[首轮、回放与修订版结果](RESULTS.md)记录了不同协议的分数和局限。以下命令在仓库根目录使用标准库运行。第一条核对整套本地回执，需要包含冻结提交的 Git 历史。追加 `--source` 和原始开发汇总 JSON 的路径要求整文件指纹及抽取行均一致。若总账已更新，另用 `--compare-source` 加新文件路径，分别查看指纹、完整精度行、题面及增删改。诊断模式保留 `source_verified=false`，不会替换原始输入。后面几条分别输出逐题明细、回放参照和新题明细。
+[开发结果](RESULTS.md)记录了不同协议的分数和局限。以下命令在仓库根目录使用标准库运行，需要包含冻结提交的 Git 历史。前两条分别核对首轮、回放及复测回执和独立的[改价对照](PRICE.md)。后三条输出逐题明细、回放参照和复测明细。都不调用模型。
 
 ```sh
 python3 evaluations/dev/check_results.py
+python3 evaluations/dev/price_control.py evaluations/dev/results/price
 python3 evaluations/dev/audit.py evaluations/dev/results/first evaluations/dev/results/rest
 python3 evaluations/dev/replay_r1.py evaluations/dev/results/replay/input.json
 python3 evaluations/dev/retest.py evaluations/dev/results/followup
 ```
 
+给第一条命令追加 `--source` 和原始开发汇总 JSON 的路径，要求整文件指纹及抽取行均一致。若总账已更新，另用 `--compare-source` 加新文件路径，分别查看指纹、完整精度行、题面及增删改。诊断模式保留 `source_verified=false`，不会替换原始输入。
+
 ## 启动新的模型评测
 
-以下命令会消耗本机的模型额度。第一次对照固定 C 为 alpha.1。最后一行独立执行[新题复测](FOLLOWUP.md)，固定 B 和 C，D 为 alpha.2。输出目录须为新目录。
+以下命令会消耗本机的模型额度。第一次对照固定 C 为 alpha.1。最后两行分别独立执行[新题复测](FOLLOWUP.md)和[改价对照](PRICE.md)，固定 B 和 C，D 为 alpha.2。输出目录须为新目录。
 
 ```sh
 python3 evaluations/dev/run.py /tmp/rgw-first --cases D1a D1b --candidate bfb34a0
@@ -23,7 +26,10 @@ python3 evaluations/dev/score.py /tmp/rgw-first
 python3 evaluations/dev/run.py /tmp/rgw-rest --cases D2a D2b D3a D3b D4a D4b --candidate bfb34a0
 python3 evaluations/dev/score.py /tmp/rgw-rest
 python3 evaluations/dev/retest.py /tmp/rgw-followup --run 3d55822
+python3 evaluations/dev/price_control.py /tmp/rgw-price --run
 ```
+
+改价对照在临时副本中仅替换两个价格并附上冻结协议，实测时对有完整额度错误回执的任务立即尝试一次补跑。离线复核会重建该副本，校验每次工具调用、跨批次上下文唯一性及与原复测的顺序差异。`exploratory_menu` 统计只用公开价格、依赖、顺序和预算可复现的行动数列，不包含预测或判断得分。
 
 若复测因额度中断，`python3 evaluations/dev/recover.py <目录>` 只预览中断列表。已有自动接续服务时可直接追加 `--run` 按原顺序串行补跑，以实际调用结果为准，无须等到提示的恢复时间。脚本沿用原 CLI 和隔离设置，不修改账户或切换模型。仅处理有完整用量错误回执的失败项，首次尝试始终保留。只采用首个正常结束并通过审计的会话。补跑单独存入 `recovery/`，再次失败即停。时间和成本需另计中断开销。
 
