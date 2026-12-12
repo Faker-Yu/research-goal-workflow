@@ -1,0 +1,21 @@
+{
+  "elapsed_s": 4.47,
+  "exit": 1,
+  "events": [
+    {
+      "type": "thread.started",
+      "thread_id": "01a26893-ae18-7122-9b87-03a22afd9097"
+    },
+    {
+      "type": "error",
+      "message": "You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:20 PM."
+    },
+    {
+      "type": "turn.failed",
+      "error": {
+        "message": "You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:20 PM."
+      }
+    }
+  ],
+  "prompt_sha256": "42372570c92e0ed47ebc7241e3478346f0d4b9932c311d83acd6f7785cf96044"
+}

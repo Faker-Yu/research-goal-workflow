@@ -1,0 +1,10 @@
+[
+  {
+    "op": "act",
+    "args": {
+      "action": "orders",
+      "lean": "unknown",
+      "question": "两家各配置初审通过多少单？"
+    }
+  }
+]
