@@ -686,6 +686,7 @@ def record(db, root, round_id, spec):
 
 
 def verify_evidence(db, root, round_id, ids, valid=False):
+    paths = {}
     for key in ids:
         run = unpack(one(db, "SELECT * FROM runs WHERE id=? AND round_id=?", key, round_id), "receipt")
         if run:
@@ -694,6 +695,7 @@ def verify_evidence(db, root, round_id, ids, valid=False):
             require(not valid or result["status"] == "ok", f"Run did not produce valid evidence: {key}")
             if valid:
                 require(result["outputs"], f"Run lacks raw outputs: {key}")
+                paths[key] = {item["path"] for item in result["outputs"]}
                 for item in result["outputs"] + result["logs"]:
                     check_artifact(root, item)
             continue
@@ -701,14 +703,16 @@ def verify_evidence(db, root, round_id, ids, valid=False):
                       "evidence")
         require(note is not None, f"Evidence does not belong to round {round_id}: {key}")
         if valid:
+            paths[key] = {item["path"] for item in note["evidence"]["files"]}
             for item in note["evidence"]["files"]:
                 check_artifact(root, item)
+    return paths
 
 
-def validate_insight(db, round_id, spec):
+def validate_insight(db, round_id, spec, paths):
     """Keep revisions in the original review JSON so schema-1 ledgers stay readable."""
     insight = shape(spec["insight"], ("topic", "claim", "state", "challenge", "next_check"),
-                    ("revises",))
+                    ("revises", "corroboration"))
     topic = label(insight["topic"], "topic")
     for field in ("claim", "challenge", "next_check"):
         text(insight[field], field)
@@ -719,6 +723,18 @@ def validate_insight(db, round_id, spec):
     }
     require(insight["state"] in states.get(spec["finding"], ()),
             "Insight state must match a valid finding")
+    if insight["state"] == "corroborated":
+        require("corroboration" in insight, "A corroborated claim requires corroboration sources")
+        sources = shape(insight["corroboration"], ("primary", "check", "independence"))
+        primary = text(sources["primary"], "primary")
+        check = text(sources["check"], "check")
+        text(sources["independence"], "independence")
+        require(primary in paths and check in paths and primary != check,
+                "Use two different evidence IDs cited in this review")
+        require(paths[primary] - paths[check] and paths[check] - paths[primary],
+                "Each source needs a distinct file beyond shared materials")
+    else:
+        require("corroboration" not in insight, "Only corroborated claims use corroboration")
     if "revises" in insight:
         earlier = integer(insight["revises"], "revises", 1)
         previous = review_by_id(db, earlier)
@@ -739,15 +755,15 @@ def review(db, root, round_id, spec):
     text(spec["limitations"], "limitations")
     with transaction(db):
         row = require_open(db, round_id)
-        if "insight" in spec:
-            validate_insight(db, round_id, spec)
         runs = runs_for(db, round_id)
         require(all(run["receipt"] is not None for run in runs), "Settle earlier runs before review")
         if validity == "valid":
             successful = {run["job"]: run["id"] for run in runs if run["receipt"]["status"] == "ok"}
             require(all(successful.get(job["id"]) in spec["evidence"] for job in row["spec"]["jobs"]),
                     "Valid review must cite every frozen job with successful raw outputs")
-        verify_evidence(db, root, round_id, spec["evidence"], valid=validity == "valid")
+        paths = verify_evidence(db, root, round_id, spec["evidence"], valid=validity == "valid")
+        if "insight" in spec:
+            validate_insight(db, round_id, spec, paths)
         db.execute("INSERT INTO reviews VALUES (?,?,?)", (round_id, encode(spec), now()))
     return {"round": round_id, "review": spec}
 
@@ -1060,6 +1076,8 @@ def brief(db, root, limit, topic=None):
                  "reason": review_data["reason"], "insight": insight,
                  "action": decision.get("action"), "changed": decision.get("changed"),
                  "integrity": "not_evaluated"}
+        if insight and insight["state"] == "corroborated" and "corroboration" not in insight:
+            entry["warning"] = "Legacy claim lacks explicit corroboration sources. Recheck before use."
         if decision.get("integrity_error"):
             entry.update(integrity="compromised", error=decision["integrity_error"])
         elif review_data["validity"] == "valid":
@@ -1134,6 +1152,13 @@ def report(db):
                 lines.append(f"  - {insight['topic']} ({insight['state']}): {insight['claim']}")
                 lines.append(f"  - Challenge: {insight['challenge']}")
                 lines.append(f"  - Next check: {insight['next_check']}")
+                if insight["state"] == "corroborated":
+                    sources = insight.get("corroboration")
+                    if sources:
+                        lines.append(f"  - Cross-check: {sources['primary']} / {sources['check']}"
+                                     f" — {sources['independence']}")
+                    else:
+                        lines.append("  - Legacy claim lacks explicit corroboration sources.")
                 if "revises" in insight:
                     lines.append(f"  - Revises round {insight['revises']}")
         if row["assessment"]:

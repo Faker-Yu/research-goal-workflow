@@ -4,7 +4,19 @@
 
 [English](README.md)
 
-## v0.4.0 更新
+## v0.4.1 更新
+
+- 并行研究可直接沿用已有调度器和训练框架，在原系统记录作业、成本、结果快照和重试。本地 CLI 可选，受管任务采用串行执行。[原生执行与成绩总账](references/project-runs.md)
+- 每批实验结束后可从 CSV 或 JSON 快照刷新 Markdown 成绩表，列出逐种子结果、覆盖数、最佳值、均值和共同种子均值。下方合成示例中，两种方法在共同种子上的均值均为 10。
+- 新的 `corroborated` 主张要求引用两个证据 ID，各自提供独有文件，并说明独立性。材料是否真正独立仍需人工复核。
+
+```bash
+python3 scripts/scoreboard.py examples/scores.csv --metric error --direction lower --status status
+```
+
+[三组预试验](evaluations/pilot/README.md)提供题目、评分规则和原始回答。每组一个会话，原生组 10/12，v0.3.0 与 v0.4.0 均为 11/12。单次非盲评分不足以证明能力提升，v0.4.1 未参与对照。
+
+## v0.4.0 科研记忆
 
 - **从反例提出新问题。** 多种方法反复在同一批样本上失败时，对照条件相近的成功样本，估算当前机制最多能消除多少错误，再决定下一次实验。[科学发现与路线修订](references/scientific-discovery.md)
 - **追踪判断变化。** 在 review 中可选填 `insight`，记录主题、主张、证据状态、反例、下一项检验和被修订的历史轮次。只读命令 `brief` 从原台账生成摘要，沿用 schema 1，无需迁移。

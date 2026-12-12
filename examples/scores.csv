@@ -1,0 +1,9 @@
+method,seed,error,status,run_id
+Baseline,7,8,ok,base-7
+Baseline,8,10,ok,base-8
+Baseline,9,12,ok,base-9
+Baseline,10,,pending,base-10
+Candidate,7,7,ok,new-7
+Candidate,8,11,ok,new-8
+Candidate,9,12,ok,new-9
+Candidate,10,5,ok,new-10

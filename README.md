@@ -4,7 +4,19 @@
 
 [简体中文](README.zh-CN.md)
 
-## What's new in v0.4.0
+## What's new in v0.4.1
+
+- Use an existing cluster scheduler or training framework for parallel work. Track external job IDs, costs, immutable results and retries there. The local CLI is optional and its managed jobs are serial. [Project workflow](references/project-runs.md)
+- Refresh a Markdown score table from a CSV or JSON snapshot after each batch. See individual seeds, coverage, best, mean and the mean on seeds shared by every group. With the synthetic example below, both methods average 10 on shared seeds.
+- New `corroborated` insights require two cited evidence IDs with distinct source files and an explanation of independence. A reviewer still needs to check whether the observations are independent.
+
+```bash
+python3 scripts/scoreboard.py examples/scores.csv --metric error --direction lower --status status
+```
+
+The [three-arm pilot](evaluations/pilot/README.md) contains the tasks, scoring rubric and answers. One session per condition scored 10/12 without the Skill, 11/12 on v0.3.0 and 11/12 on v0.4.0. This small, unblinded exercise cannot establish a performance gain or evaluate v0.4.1.
+
+## Research memory in v0.4.0
 
 - **Find the next question.** When several approaches fail on the same cases, compare those cases against nearby successes. Estimate which errors the proposed mechanism could possibly fix before spending another run. See [the discovery guide](references/scientific-discovery.md).
 - **Revisit a claim.** A review can include an `insight` with a topic, claim, evidence state, challenge, next check and an optional earlier round it revises. The read-only `brief` command reconstructs this history from the existing ledger. Schema 1 projects need no migration.

@@ -326,6 +326,56 @@ class ResearchLoopTest(unittest.TestCase):
         self.assertEqual(self.call("brief")["history"][0]["integrity"], "compromised")
         self.assertIn("Evidence unavailable", self.call("report"))
 
+    def test_corroboration_needs_two_cited_sources_and_explanation(self):
+        self.project("replication", runs=0, seconds=0)
+        self.call("plan", spec=self.round())
+        ids = []
+        for key, name in (("first", "a"), ("duplicate", "a"), ("replica", "b")):
+            (self.root / name).write_text(name, encoding="utf-8")
+            entry = self.call("record", 1, spec={
+                "id": key, "source": "fixture", "locator": name,
+                "observation": name, "files": [name],
+            })
+            ids.append(entry["id"])
+        first, duplicate, replica = ids
+        verdict = self.verdict(*ids)
+        insight = verdict["insight"] = {
+            "state": "corroborated", "topic": "gain", "claim": "Gain on both sets.",
+            "challenge": "Shared implementation.", "next_check": "Independent implementation.",
+        }
+        self.call("review", 1, spec=verdict, code=2, error="requires corroboration")
+        for check, error in ((first, "different evidence"), ("unknown", "different evidence"),
+                             (duplicate, "distinct file")):
+            insight["corroboration"] = {"primary": first, "check": check,
+                                        "independence": "Disjoint test cases."}
+            self.call("review", 1, spec=verdict, code=2, error=error)
+        insight["corroboration"].update(check=replica, independence=" ")
+        self.call("review", 1, spec=verdict, code=2, error="independence")
+        insight["corroboration"]["independence"] = "Disjoint test cases."
+        self.call("review", 1, spec=verdict)
+        self.assertIn("Disjoint test cases.", self.call("report"))
+        self.assertEqual(self.call("brief")["history"][0]["insight"], insight)
+        (self.root / "b").unlink()
+        self.assertEqual(self.call("brief")["history"][0]["integrity"], "compromised")
+
+    def test_legacy_corroboration_is_visible_with_a_warning(self):
+        self.project("legacy", runs=0, seconds=0)
+        self.call("plan", spec=self.round())
+        (self.root / "source").write_text("original")
+        key = self.call("record", 1, spec={
+            "id": "past", "source": "fixture", "locator": "source",
+            "observation": "original", "files": ["source"],
+        })["id"]
+        old = self.verdict(key)
+        old["insight"] = {"topic": "legacy", "state": "corroborated", "claim": "Old claim",
+                          "challenge": "Unknown provenance", "next_check": "Check sources"}
+        with sqlite3.connect(self.root / ".research-loop" / "ledger.sqlite3") as db:
+            db.execute("INSERT INTO reviews VALUES (1, ?, ?)", (json.dumps(old), "2026-12-12"))
+        entry = self.call("brief")["history"][0]
+        self.assertEqual(entry["insight"], old["insight"])
+        self.assertIn("Legacy claim", entry["warning"])
+        self.assertIn("Legacy claim", self.call("report"))
+
     def test_brief_preserves_revisions_and_flags_lost_source(self):
         self.project("memory", rounds=2, runs=0, seconds=0)
         self.assertEqual(self.call("brief")["history"], [])
