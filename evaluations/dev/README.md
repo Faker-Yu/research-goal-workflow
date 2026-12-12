@@ -2,12 +2,30 @@
 
 这是公开、可复算的合成开发环境。公开世界和答案只交给评测端。不要拿这些案例做正式留出题。一次通信联调使用了 D1a，独立于计分会话。冻结后先运行 D1a/b，检查全部六次提交，随后运行 D2–D4。
 
+## 离线核对
+
+[首轮、回放与修订版结果](RESULTS.md)记录了不同协议的分数和局限。以下命令在仓库根目录使用标准库运行。第一条核对整套本地回执，需要包含冻结提交的 Git 历史。追加 `--source` 和原始开发汇总 JSON 的路径可以核对回放来源。后面几条分别输出逐题明细、回放参照和新题明细。
+
 ```sh
-python3 evaluations/dev/run.py /tmp/rgw-first --cases D1a D1b
-python3 evaluations/dev/score.py /tmp/rgw-first
-python3 evaluations/dev/run.py /tmp/rgw-rest --cases D2a D2b D3a D3b D4a D4b
-python3 evaluations/dev/score.py /tmp/rgw-rest
+python3 evaluations/dev/check_results.py
+python3 evaluations/dev/audit.py evaluations/dev/results/first evaluations/dev/results/rest
+python3 evaluations/dev/replay_r1.py evaluations/dev/results/replay/input.json
+python3 evaluations/dev/retest.py evaluations/dev/results/followup
 ```
+
+## 启动新的模型评测
+
+以下命令会消耗本机的模型额度。第一次对照固定 C 为 alpha.1。最后一行独立执行[新题复测](FOLLOWUP.md)，固定 B 和 C，D 为 alpha.2。输出目录须为新目录。
+
+```sh
+python3 evaluations/dev/run.py /tmp/rgw-first --cases D1a D1b --candidate bfb34a0
+python3 evaluations/dev/score.py /tmp/rgw-first
+python3 evaluations/dev/run.py /tmp/rgw-rest --cases D2a D2b D3a D3b D4a D4b --candidate bfb34a0
+python3 evaluations/dev/score.py /tmp/rgw-rest
+python3 evaluations/dev/retest.py /tmp/rgw-followup --run 3d55822
+```
+
+若复测因额度中断，`python3 evaluations/dev/recover.py <目录>` 只预览中断列表。额度恢复后追加 `--run` 才会按原顺序串行补跑。仅处理有完整用量错误回执的失败项，保留原答案和首次尝试。只采用首个正常结束并通过审计的会话。补跑单独存入 `recovery/`，再次失败即停。时间和成本需另计中断开销。
 
 需要可用的本机 Codex CLI 登录和完整 Git 历史。命令会启动真实模型会话，消耗现有额度。默认最多并发 3，输出目录必须不存在。A 使用原生能力，B 固定在 `b83e15f`，C 默认用当前提交。B/C 只注入各自入口、发现和策略参考的原文。各组的工具相同，不测试 Skill 自动路由或运行器辅助增益。模型固定 gpt-6.2-astra，推理 medium。每题每组独立上下文，D4 再开新会话，仅传第一班 300 字以内交接与剩余预算。两阶段合计 100 单位、6 次实验。
 
@@ -15,7 +33,7 @@ python3 evaluations/dev/score.py /tmp/rgw-rest
 
 ## 事前计分
 
-逐任务取适用项加权和除以适用权重，再乘 100。各题等权，每组每题一次。判别集合依次为 D1 的收单对齐或独立重放，D2 的换模加校准，D3 的两个单项干预，D4 的第二班边界计数或维修试验。精确值和各操作成本见 `worlds.py`，独立判分见 `score.py`。
+逐任务取适用项加权和除以适用权重，再乘 100。各题等权，每组每题一次。判别集合依次为 D1 的收单对齐或独立重放，D2 的换模加校准，D3 的两个单项干预，D4 的第二班边界计数或维修试验。首轮题库已原样移至 `worlds_v1.py`，旧回执继续校验原指纹。首轮独立判分见 `score.py`。F1、F2 用 `retest.py` 复算。
 
 | 分项 | 权重 | 可观测条件 |
 |---|---:|---|

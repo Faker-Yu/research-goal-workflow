@@ -4,6 +4,22 @@
 
 [简体中文](README.zh-CN.md)
 
+## v0.5.0 development branch
+
+`research-v0.5.0` preserves the v0.4.1 baseline. In the first eight development variants, alpha.1 tied v0.4.1 on every task at 91.6137/100 overall. Alpha.2 revises how the agent budgets for independent measurements and tests sensitivity to selection. See the [results and reproduction steps](evaluations/dev/RESULTS.md). The development gate has not been met.
+
+- [Discovery guidance](references/scientific-discovery.md) covers changing the unit of observation, choosing tractable questions, retaining predictive intermediate findings and revising hypotheses after counterexamples.
+- `plan` accepts optional `question` and `forecast` fields. `review` can link `measurement` and `discovery` to evidence. The read-only `frontier` view rechecks questions, reopening criteria and reusable experience on schema 1. [Field examples](references/execution.md)
+- `--baseline` adds pairwise differences, sample SD, coverage and missingness for each comparison while preserving the all-group intersection.
+
+Run the offline checks from this checkout. The final command requires an existing ledger. [Live development evaluations](evaluations/dev/README.md) are separate.
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 scripts/scoreboard.py examples/scores.csv --metric error --direction lower --status status --baseline Baseline
+python3 scripts/research_loop.py --project /path/to/project frontier
+```
+
 ## What's new in v0.4.1
 
 - Use an existing cluster scheduler or training framework for parallel work. Track external job IDs, costs, immutable results and retries there. The local CLI is optional and its managed jobs are serial. [Project workflow](references/project-runs.md)

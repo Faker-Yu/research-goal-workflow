@@ -4,6 +4,22 @@
 
 [English](README.md)
 
+## v0.5.0 开发分支
+
+`research-v0.5.0` 保留稳定版 v0.4.1。首次行为对照的 8 个开发变体中，alpha.1 和稳定版逐题得分相同，均为 91.6137/100。alpha.2 针对遗漏的独立重复和选优敏感性作了两处调整。见[开发结果与复算](evaluations/dev/RESULTS.md)。目前没有足够证据晋级。
+
+- [科学发现](references/scientific-discovery.md)涵盖换观察单位、按可验证性选问题、保留可预测的中间发现和按反证转向。简单复算保持短流程。
+- `plan` 可带 `question`、`forecast`，`review` 可带 `measurement`、`discovery`。`frontier` 只读复核问题、重开条件和经验。原 schema 1 台账无需迁移。[字段示例](references/execution.md)
+- `--baseline` 按每个候选与指定基线的有效交集配对，给出逐项差、样本标准差、覆盖和缺失。全组共同均值单独保留。
+
+从仓库根目录可用下面的命令做离线核对。最后一行适用于已有台账的项目。真实模型评测另见[开发协议](evaluations/dev/README.md)。
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 scripts/scoreboard.py examples/scores.csv --metric error --direction lower --status status --baseline Baseline
+python3 scripts/research_loop.py --project /path/to/project frontier
+```
+
 ## v0.4.1 更新
 
 - 并行研究可直接沿用已有调度器和训练框架，在原系统记录作业、成本、结果快照和重试。本地 CLI 可选，受管任务采用串行执行。[原生执行与成绩总账](references/project-runs.md)

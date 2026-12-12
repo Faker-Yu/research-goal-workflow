@@ -4,11 +4,14 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluations/dev"))
 from broker import Session
 from score import score
 from retest import measure
+from audit import replay_calls
+from recover import resume
 
 
 def act(session, action, lean="unknown"):
@@ -117,3 +120,33 @@ class LabTest(unittest.TestCase):
             result = measure("F1a", session.events)
             self.assertFalse(result["evidence"])
             self.assertEqual(result["resolved"], complete)
+
+    def test_audit_rejects_changed_feedback_and_reused_context(self):
+        lab = Session("F1a", self.path, 1)
+        view = lab.call("open", {})
+        result = {"structured_content": view, "content": [{"text": json.dumps(view)}]}
+        events = [dict(type="thread.started", thread_id="fixture"),
+                  dict(type="item.completed", item=dict(type="mcp_tool_call", server="lab",
+                       status="completed", error=None, tool="open", arguments={}, result=result))]
+        seen = set()
+        self.assertEqual(replay_calls(lab, events, self.path, seen), ["open"])
+        with self.assertRaisesRegex(ValueError, "reused"):
+            replay_calls(lab, events, self.path, seen)
+        view["remaining"] = 999
+        with self.assertRaisesRegex(ValueError, "drift"):
+            replay_calls(lab, events, self.path, set())
+
+    def test_recovery_never_calls_model_when_complete_and_stops_on_failure(self):
+        folder = self.path.parent
+        plan = {"cli": "fake", "revisions": {"C": "candidate", "B": "baseline"}}
+        with patch("recover.read", return_value=plan), patch("recover.inspect") as jobs, \
+                patch("recover.subprocess.check_output", return_value="fake") as version, \
+                patch("recover.run_case", side_effect=RuntimeError("failed")) as run:
+            jobs.return_value = {"pending": []}
+            resume(folder)
+            run.assert_not_called()
+            version.assert_not_called()
+            jobs.return_value = {"pending": [("F2b", "C"), ("F1b", "B")]}
+            with self.assertRaisesRegex(RuntimeError, "failed"):
+                resume(folder)
+            run.assert_called_once_with(folder/"recovery", "F2b", "C", "candidate")
