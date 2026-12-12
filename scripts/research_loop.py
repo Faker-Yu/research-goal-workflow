@@ -383,7 +383,15 @@ def normalize_job(db, root, job):
 
 def normalize_round(db, root, spec, parent):
     shape(spec, ("goal", "basis", "hypotheses", "prediction", "comparison", "acceptance", "budget"),
-          ("jobs", "strategy_trial", "repeat_reason"))
+          ("jobs", "strategy_trial", "repeat_reason", "question", "forecast"))
+    if "question" in spec:
+        label(spec["question"], "question")
+    if "forecast" in spec:
+        forecast = shape(spec["forecast"], ("condition", "metric", "low", "high"))
+        for key in ("condition", "metric"):
+            text(forecast[key], key)
+        require(number(forecast["low"], "low") <= number(forecast["high"], "high"),
+                "Invalid forecast interval")
     for key in ("goal", "basis", "prediction", "comparison", "acceptance"):
         text(spec[key], key)
     strings(spec["hypotheses"], "hypotheses", 2)
@@ -744,7 +752,7 @@ def validate_insight(db, round_id, spec, paths):
 
 def review(db, root, round_id, spec):
     shape(spec, ("validity", "finding", "evidence", "observations", "reason", "limitations"),
-          ("insight",))
+          ("insight", "discovery", "measurement"))
     validity = spec["validity"]
     require(validity in ("valid", "invalid", "insufficient"), "Invalid validity verdict")
     findings = ("supported", "refuted", "inconclusive") if validity == "valid" else ("not_evaluated",)
@@ -762,6 +770,42 @@ def review(db, root, round_id, spec):
             require(all(successful.get(job["id"]) in spec["evidence"] for job in row["spec"]["jobs"]),
                     "Valid review must cite every frozen job with successful raw outputs")
         paths = verify_evidence(db, root, round_id, spec["evidence"], valid=validity == "valid")
+        forecast = row["spec"].get("forecast")
+        if "measurement" in spec:
+            require(forecast and validity == "valid", "A measurement needs a valid frozen forecast")
+            measured = shape(spec["measurement"], ("evidence", "file", "key"))
+            source = text(measured["evidence"], "evidence")
+            name = text(measured["file"], "file")
+            key = text(measured["key"], "key")
+            require(name in paths.get(source, set()) and key == forecast["metric"],
+                    "Measurement must match the reviewed source and frozen metric")
+            data = read_spec(inside(root, name))
+            require(isinstance(data, dict) and data.get("condition") == forecast["condition"],
+                    "Measurement does not match frozen condition")
+            value = number(data.get(key), key)
+            measured.update(value=value, hit=forecast["low"] <= value <= forecast["high"])
+        elif forecast and validity == "valid":
+            raise LoopError("Missing measurement for frozen forecast")
+        if "discovery" in spec:
+            require(validity == "valid", "A discovery requires valid evidence")
+            item = shape(spec["discovery"], ("question", "ask", "impact", "next_check", "state"),
+                         ("reopen", "experience", "tool"))
+            label(item["question"], "question")
+            for key in ("ask", "impact", "next_check"):
+                text(item[key], key)
+            require(item["state"] in ("open", "parked", "closed"), "Invalid question state")
+            if item["state"] == "parked" or "reopen" in item:
+                text(item.get("reopen"), "reopen")
+            if "experience" in item:
+                rule = shape(item["experience"], ("when", "action", "except", "recheck"))
+                for key, value in rule.items():
+                    text(value, key)
+            if "tool" in item:
+                tool = shape(item["tool"], ("path", "test", "contract"))
+                for key in ("path", "test"):
+                    require(text(tool[key], key) in set().union(*paths.values()),
+                            "Tool and test evidence must be cited files")
+                text(tool["contract"], "contract")
         if "insight" in spec:
             validate_insight(db, round_id, spec, paths)
         db.execute("INSERT INTO reviews VALUES (?,?,?)", (round_id, encode(spec), now()))
@@ -841,7 +885,10 @@ def strategy_metric(spec, primary=False):
 
 def propose_strategy(db, root, spec):
     shape(spec, ("id", "change", "expected", "falsifier", "development", "holdout",
-                 "holdout_reason", "tasks", "primary", "guards"))
+                 "holdout_reason", "tasks", "primary", "guards"), ("scope",))
+    if "scope" in spec:
+        for key, value in shape(spec["scope"], ("when", "except", "recheck")).items():
+            text(value, key)
     candidate = label(spec.pop("id"), "strategy id")
     for key in ("change", "expected", "falsifier", "holdout_reason"):
         text(spec[key], key)
@@ -1099,6 +1146,39 @@ def brief(db, root, limit, topic=None):
             "history": history}
 
 
+def frontier(db, root):
+    """Rebuild the current questions from verified reviews. Never revive an older revision."""
+    history = brief(db, root, 1_000_000_000)
+    strategy = active_strategy(db)
+    result = {k: history[k] for k in ("status", "remaining", "current", "strategy")}
+    result["strategy"]["scope"] = strategy["spec"].get("scope")
+    result.update(open=[], parked=[], closed=[], flagged=[], experience=[])
+    seen = set()
+    for entry in history["history"]:
+        n = entry["round"]
+        review_data = review_by_id(db, n)
+        item = review_data.get("discovery")
+        insight = entry.get("insight")
+        if not item and insight:
+            item = {"question": insight["topic"], "ask": insight["next_check"],
+                    "state": "open", "legacy": True}
+        if not item or item["question"] in seen:
+            continue
+        seen.add(item["question"])
+        if entry["integrity"] != "verified" or "warning" in entry:
+            result["flagged"].append({"question": item["question"], "round": n,
+                                      "reason": entry.get("error") or entry.get("warning")})
+            continue
+        origin = round_by_id(db, n)["spec"]
+        source = {k: entry[k] for k in ("round", "evidence", "changed", "limitations", "action")}
+        result[item["state"]].append({**item, **source, "from_question": origin.get("question"),
+                                      "measurement": review_data.get("measurement")})
+        if "experience" in item or "tool" in item:
+            result["experience"].append({**source, "question": item["question"],
+                                         "candidate": item.get("experience"), "tool": item.get("tool")})
+    return result
+
+
 def report(db):
     overview = status(db)
     goal = overview["contract"]
@@ -1116,6 +1196,9 @@ def report(db):
                       f"- Prediction: {spec['prediction']}", f"- Comparison: {spec['comparison']}",
                       f"- Acceptance: {spec['acceptance']}"])
         lines.append(f"- Basis: {spec['basis']}")
+        for key in ("question", "forecast"):
+            if key in spec:
+                lines.append(f"- {key}: `{encode(spec[key])}`")
         if spec.get("repeat_reason"):
             lines.append(f"- Repeat rationale: {spec['repeat_reason']}")
         if row["not_started"]:
@@ -1147,6 +1230,9 @@ def report(db):
                 lines.append(f"  - Observation: {observation}")
             lines.append(f"  - Interpretation: {review_item['reason']}")
             lines.append(f"  - Limitations: {review_item['limitations']}")
+            for key in ("measurement", "discovery"):
+                if key in review_item:
+                    lines.append(f"  - {key}: `{encode(review_item[key])}`")
             if "insight" in review_item:
                 insight = review_item["insight"]
                 lines.append(f"  - {insight['topic']} ({insight['state']}): {insight['claim']}")
@@ -1204,6 +1290,7 @@ def cli():
     spec_command("review", "Record experiment validity and its scientific finding", round_arg=True)
     spec_command("next", "Record the decision and freeze a successor or stop", round_arg=True)
     subs.add_parser("report", help="Print a read-only Markdown report")
+    subs.add_parser("frontier", help="Recheck open questions, parked routes and experience")
     summary = subs.add_parser("brief", help="Recheck and summarize recent reviewed rounds")
     summary.add_argument("--limit", type=int, default=5)
     summary.add_argument("--topic", help="Filter the history by insight topic")
@@ -1228,7 +1315,7 @@ def cli():
     root = args.project.resolve()
     if args.cmd == "init":
         return init(root, read_spec(args.spec)), 0
-    readonly = args.cmd in ("status", "report", "brief")
+    readonly = args.cmd in ("status", "report", "brief", "frontier")
     db = database(root, readonly=readonly)
     try:
         if readonly:
@@ -1252,6 +1339,8 @@ def cli():
             result = status(db, args.round)
         elif args.cmd == "brief":
             result = brief(db, root, args.limit, args.topic)
+        elif args.cmd == "frontier":
+            result = frontier(db, root)
         elif args.cmd == "resume":
             require(bool(args.abandon) == bool(args.reason), "Use --abandon and --reason together")
             result = resume(db, root, args.abandon, args.reason)

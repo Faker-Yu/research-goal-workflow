@@ -5,6 +5,7 @@ import csv
 from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
+from statistics import stdev
 
 
 def read_rows(path):
@@ -32,6 +33,7 @@ def field(row, name, index):
 
 def summarize(rows, args):
     groups = {}
+    attempted = {}
     seeds = set()
     excluded = 0
     for index, row in enumerate(rows, 1):
@@ -42,6 +44,7 @@ def summarize(rows, args):
         version = tuple(field(row, name, index) for name in args.group)
         seed = field(row, args.seed, index)
         scores = groups.setdefault(version, {})
+        attempted.setdefault(version, set()).add(seed)
         seeds.add(seed)
         if args.status and field(row, args.status, index) != args.success:
             excluded += 1
@@ -79,6 +82,34 @@ def summarize(rows, args):
         lines.append(line(cells))
     shared = ", ".join(s for s in ordered if s in common) or "none"
     lines.extend(["", f"Common seeds: {shared}. Excluded runs: {excluded}."])
+    if args.baseline:
+        base = tuple(args.baseline)
+        if base not in groups or not groups[base]:
+            raise ValueError("Specify one accepted baseline value per --group column")
+        baseline = groups[base]
+        header = args.group + ["Accepted/observed", "Sample SD", "Paired/union",
+                               "Δ by seed", "Mean Δ", "SD Δ", "Wins", "Only baseline",
+                               "Only candidate", "No accepted result"]
+        lines.extend(["", f"Pairwise vs {base!r}. Δ = candidate − baseline ({args.direction} wins).",
+                      "", line(header), line(["---"] * len(header))])
+
+        def spread(values):
+            return format(stdev(values), ".8g") if len(values) > 1 else "—"
+
+        def show(members):
+            return ", ".join(s for s in ordered if s in members) or "—"
+
+        for version, scores in sorted(groups.items()):
+            union = attempted[base] | attempted[version]
+            paired = [s for s in ordered if s in scores and s in baseline]
+            delta = [scores[s] - baseline[s] for s in paired]
+            wins = sum(d > 0 if args.direction == "higher" else d < 0 for d in delta)
+            lines.append(line([*version, f"{len(scores)}/{len(attempted[version])}",
+                               spread(list(scores.values())), f"{len(delta)}/{len(union)}",
+                               ", ".join(f"{s}: {d:+.8g}" for s, d in zip(paired, delta)) or "—",
+                               mean(delta), spread(delta), f"{wins}/{len(delta)}" if paired else "—",
+                               show(baseline.keys() - scores.keys()), show(scores.keys() - baseline.keys()),
+                               show(union - scores.keys() - baseline.keys())]))
     return "\n".join(lines)
 
 
@@ -88,6 +119,7 @@ def main():
     parser.add_argument("--metric", required=True)
     parser.add_argument("--direction", choices=("higher", "lower"), required=True)
     parser.add_argument("--group", nargs="+", default=["method"], help="Method/configuration columns")
+    parser.add_argument("--baseline", nargs="+", help="Group values for pairwise comparisons, in order")
     parser.add_argument("--seed", default="seed")
     parser.add_argument("--status", help="Completion status column")
     parser.add_argument("--success", default="ok", help="Accepted status (default: ok)")
