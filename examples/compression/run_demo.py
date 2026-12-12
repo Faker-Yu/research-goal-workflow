@@ -59,7 +59,18 @@ def run_demo(root):
         before, after = result["original"], result["compressed"]
         meets = after * 10 <= before * 9
         observation = f"{before} -> {after} bytes; exact reconstruction."
+        insight = {
+            "topic": "zlib-savings",
+            "claim": "The current sample saves at least 10% with zlib.",
+            "state": "tentative" if meets else "refuted",
+            "challenge": "Length and repetition vary together across these fixtures.",
+            "next_check": "Test the short input." if round_id == 1 else
+                          "Vary length while holding the byte distribution fixed.",
+        }
+        if round_id == 2:
+            insight["revises"] = 1
         call("review", round_id, spec={
+            "insight": insight,
             "validity": "valid", "finding": "supported" if meets else "refuted",
             "evidence": [run["run_id"]], "observations": [observation],
             "reason": f"The result {'met' if meets else 'missed'} the frozen 10% savings gate.",

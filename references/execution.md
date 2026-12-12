@@ -15,6 +15,7 @@ Codex 调用 [research_loop.py](../scripts/research_loop.py)，用户只在聊�
 | 子命令 | 时机与结果 |
 |---|---|
 | `status [--round N]` | 只读。查看现状、预算、冻结协议、运行 ID、状态和产物路径 |
+| `brief [--topic ID] [--limit N]` | 只读。查看总契约、剩余预算、当前研究策略、最新目标以及最近 N 个已验收轮次，默认 5 轮。主题仅筛选历史 |
 | `init contract.json` | 首次执行，锁定总契约；只写 Goal 不调用 |
 | `plan round.json` | 仅首轮，冻结判别问题、对照、命令和预算 |
 | `run N JOB_ID` | 运行已冻结的指定命令一次，保存退出状态、输入指纹、日志和产物。非零退出后也要读回执 |
@@ -65,6 +66,31 @@ Codex 调用 [research_loop.py](../scripts/research_loop.py)，用户只在聊�
 `review` 的字段：`validity` 取 `valid`、`invalid` 或 `insufficient`；只有 `valid` 时 `finding` 才能取 `supported`、`refuted` 或 `inconclusive`，否则用 `not_evaluated`。另填 `evidence`（运行 ID 或 record ID 数组）、`observations`（原始观察数组）、`reason`（对照冻结规则所得解释）、`limitations`（适用边界）。`valid` 必须引用本轮每个冻结 job 的成功回执，产物不能缺失或被改写。哈希与退出码校验不能代替科学验收：读原始产物复核指标、关键对照、样本代表性和替代解释。证据仍不足时保留不确定，不用新口径追认旧结果。
 
 `next` 填 `action`（`expand`、`control`、`pivot`、`repair` 或 `stop`）、已审查的 `evidence`、`changed` 和 `why`。继续时提供 `round`，在其 `basis` 中点明原证据、判断变化和新问题；若回到旧分支，再填 `branch_from`（旧轮次编号）。同条件重跑须在新轮写 `repeat_reason`，明确会增加什么信息。结案时不填 `round`，改填 `stop_reason`：`achieved`、`budget_exhausted`、`no_information_gain`、`authorization_required` 或 `user_stop`。`achieved` 要用 `success_evidence` 对照总契约逐条解释达成依据。有效负结果能完成「是否」类目标，不能被改写为性能已经提升。
+
+## 跨轮次科研记忆
+
+项目已有台账时先读 `brief`，再用 `status --round N` 核查原始证据。历史按新到旧排列。主题使用稳定的短 ID，最长 64 位，首字符为英文字母或数字，后续可加下划线或连字符。多次修订可沿 revises 回看。无主题过滤时也显示旧版本的验收记录，其 insight 为 null。直接使用原有 schema 1 台账。
+
+在有效的 review 中按需加入以下字段，示例展示第二轮对第一次认识的修订。无需另建记忆文件。
+
+```json
+{
+  "insight": {
+    "topic": "zlib-savings",
+    "claim": "短样本使用 zlib 也能节省至少 10%。",
+    "state": "refuted",
+    "challenge": "长度与重复度同时变化，无法单独归因于长度。",
+    "next_check": "固定字节分布，只改变长度。",
+    "revises": 1
+  }
+}
+```
+
+claim 写本轮受检主张，state 写它的证据状态。finding 为 supported 时选 tentative 或 corroborated，后者需要独立复核。refuted 对应 refuted，inconclusive 对应 open 或 conflicting。revises 可省略，提供时须指向同主题的更早轮次。沿用该轮全部证据 ID 和 limitations，复核者判断是否足以支持主张。执行失败只能记录故障，不能创建科学发现。
+
+brief 对选中的有效轮次重新读取全部已验收输出、日志和登记文件，成本随文件大小增长。verified 表示这些文件通过指纹核对，compromised 表示依据已变动或丢失，not_evaluated 表示未经有效验收。检查局限、输入版本和适用条件后再复用。report 保留历史裁决，查看当前完整性用 brief。每轮独立检查，跨轮结论需核实全部相关轮次。
+
+next 可以引用部分证据，但会检查当轮有效验收的完整证据集。复用受管产物时也会检查来源轮次的整组依据。发现异常时优先从可信备份恢复原文件。无法恢复时，用空 evidence 数组执行 repair 或有依据的非 achieved 停止，保留 integrity_error。修复轮使用独立输入，按规则说明重跑理由。若受影响的是已启用策略，先回退到有可信依据的版本。确保修复动作仍在预算与授权内。
 
 ## 中断后接续
 

@@ -188,7 +188,7 @@ def reusable_input(db, root, value):
     parts = path.relative_to(root).parts
     require(len(parts) >= 4 and parts[1] == "runs", f"Not a reusable run output: {value}")
     run_id = parts[2]
-    row = one(db, """SELECT runs.receipt, reviews.review FROM runs
+    row = one(db, """SELECT runs.round_id, runs.receipt, reviews.review FROM runs
         JOIN reviews ON runs.round_id=reviews.round_id WHERE runs.id=?""", run_id)
     require(row and row["receipt"], f"Run output has not been reviewed: {value}")
     result, verdict = decode(row["receipt"]), decode(row["review"])
@@ -197,7 +197,7 @@ def reusable_input(db, root, value):
     item = next((item for item in result["outputs"]
                  if item["path"] == path.relative_to(root).as_posix()), None)
     require(item is not None, f"Not a registered raw output: {value}")
-    check_artifact(root, item)
+    verify_evidence(db, root, row["round_id"], verdict["evidence"], valid=True)
     return item
 
 
@@ -390,6 +390,7 @@ def normalize_round(db, root, spec, parent):
     limit = spec["budget"] = budget_spec(spec["budget"])
     current = budget_status(db)
     require(not exhausted(current), "Project budget exhausted; cannot open another round")
+    verify_strategy(db, root, active_strategy(db)["id"])
     left = current["remaining"]
     require(limit["runs"] <= left["runs"] and limit["seconds"] * 1000 <= left["ms"],
             "Round budget exceeds remaining project budget")
@@ -704,8 +705,30 @@ def verify_evidence(db, root, round_id, ids, valid=False):
                 check_artifact(root, item)
 
 
+def validate_insight(db, round_id, spec):
+    """Keep revisions in the original review JSON so schema-1 ledgers stay readable."""
+    insight = shape(spec["insight"], ("topic", "claim", "state", "challenge", "next_check"),
+                    ("revises",))
+    topic = label(insight["topic"], "topic")
+    for field in ("claim", "challenge", "next_check"):
+        text(insight[field], field)
+    states = {
+        "supported": ("tentative", "corroborated"),
+        "refuted": ("refuted",),
+        "inconclusive": ("open", "conflicting"),
+    }
+    require(insight["state"] in states.get(spec["finding"], ()),
+            "Insight state must match a valid finding")
+    if "revises" in insight:
+        earlier = integer(insight["revises"], "revises", 1)
+        previous = review_by_id(db, earlier)
+        require(earlier < round_id and previous and previous.get("insight", {}).get("topic") == topic,
+                "Revisions must point to an earlier insight on the same topic")
+
+
 def review(db, root, round_id, spec):
-    shape(spec, ("validity", "finding", "evidence", "observations", "reason", "limitations"))
+    shape(spec, ("validity", "finding", "evidence", "observations", "reason", "limitations"),
+          ("insight",))
     validity = spec["validity"]
     require(validity in ("valid", "invalid", "insufficient"), "Invalid validity verdict")
     findings = ("supported", "refuted", "inconclusive") if validity == "valid" else ("not_evaluated",)
@@ -716,6 +739,8 @@ def review(db, root, round_id, spec):
     text(spec["limitations"], "limitations")
     with transaction(db):
         row = require_open(db, round_id)
+        if "insight" in spec:
+            validate_insight(db, round_id, spec)
         runs = runs_for(db, round_id)
         require(all(run["receipt"] is not None for run in runs), "Settle earlier runs before review")
         if validity == "valid":
@@ -744,9 +769,18 @@ def advance(db, root, round_id, spec):
             require(one(db, "SELECT round_id FROM assessments WHERE round_id=?", round_id),
                     "Assess the strategy trial before advancing")
         require(set(links) <= set(outcome["evidence"]), "Decision may only cite reviewed evidence")
+        integrity_error = None
         if outcome["validity"] == "valid":
-            require(links, "Decision after a valid round must cite its evidence")
-            verify_evidence(db, root, round_id, links, valid=True)
+            # Citations can be selective, but a paired verdict depends on both arms.
+            try:
+                verify_evidence(db, root, round_id, outcome["evidence"], valid=True)
+            except (LoopError, OSError) as error:
+                stopping = action == "stop" and spec.get("stop_reason") != "achieved"
+                if links or (action != "repair" and not stopping):
+                    raise LoopError(f"{error}. Restore evidence or repair/stop without citations.") from error
+                integrity_error = str(error)
+            else:
+                require(links, "Decision after a valid round must cite its evidence")
         branch = spec.get("branch_from")
         if branch is not None:
             integer(branch, "branch_from", 1)
@@ -769,6 +803,8 @@ def advance(db, root, round_id, spec):
                     "Invalid or insufficient evidence cannot justify expanding validation")
             following = normalize_round(db, root, spec.get("round"), round_id)
         decision = {key: value for key, value in spec.items() if key != "round"}
+        if integrity_error:
+            decision["integrity_error"] = integrity_error
         db.execute("INSERT INTO decisions VALUES (?,?,?)", (round_id, encode(decision), now()))
         if following is not None:
             following = insert_round(db, following, round_id)
@@ -934,7 +970,19 @@ def assess_strategy(db, root, round_id):
         return result
 
 
-def rollback_strategy(db, version, reason):
+def verify_strategy(db, root, version):
+    if version == "base":
+        return
+    trial = one(db, "SELECT round_id FROM assessments WHERE strategy=?", version)
+    require(trial, "Strategy has no recorded trial")
+    outcome = review_by_id(db, trial["round_id"])
+    try:
+        verify_evidence(db, root, trial["round_id"], outcome["evidence"], valid=True)
+    except (LoopError, OSError) as error:
+        raise LoopError(f"{error}. Restore the trial or roll back to a verified strategy.") from error
+
+
+def rollback_strategy(db, root, version, reason):
     label(version, "strategy id")
     text(reason, "rollback reason")
     with transaction(db):
@@ -946,6 +994,7 @@ def rollback_strategy(db, version, reason):
         require(active_strategy(db)["id"] != version, "That version is already active")
         require(one(db, "SELECT id FROM activations WHERE strategy=?", version),
                 "Rollback requires a previously active strategy version")
+        verify_strategy(db, root, version)
         db.execute("INSERT INTO activations (strategy,reason,created) VALUES (?,?,?)",
                    (version, f"Rollback: {reason}", now()))
         return {"active_strategy": active_strategy(db)}
@@ -987,6 +1036,49 @@ def status(db, round_id=None):
         data["round"] = last if last and last["id"] == round_id else round_details(
             db, round_by_id(db, round_id))
     return data
+
+
+def brief(db, root, limit, topic=None):
+    """Summarize the most recent matching rounds without maintaining a separate memory store."""
+    integer(limit, "limit", 1)
+    if topic is not None:
+        label(topic, "topic")
+    overview = status(db)
+    last = overview["latest"]
+    history = []
+    for row in db.execute("""SELECT r.id, r.spec, v.review, d.decision FROM rounds r
+            JOIN reviews v ON r.id=v.round_id LEFT JOIN decisions d ON r.id=d.round_id
+            ORDER BY r.id DESC"""):
+        review_data = decode(row["review"])
+        insight = review_data.get("insight")
+        if topic and (not insight or insight["topic"] != topic):
+            continue
+        decision = decode(row["decision"]) if row["decision"] else {}
+        entry = {"round": row["id"], "goal": decode(row["spec"])["goal"],
+                 "validity": review_data["validity"], "finding": review_data["finding"],
+                 "evidence": review_data["evidence"], "limitations": review_data["limitations"],
+                 "reason": review_data["reason"], "insight": insight,
+                 "action": decision.get("action"), "changed": decision.get("changed"),
+                 "integrity": "not_evaluated"}
+        if decision.get("integrity_error"):
+            entry.update(integrity="compromised", error=decision["integrity_error"])
+        elif review_data["validity"] == "valid":
+            try:
+                verify_evidence(db, root, row["id"], review_data["evidence"], valid=True)
+            except (LoopError, OSError) as error:
+                entry.update(integrity="compromised", error=str(error))
+            else:
+                entry["integrity"] = "verified"
+        history.append(entry)
+        if len(history) == limit:
+            break
+    strategy = overview["active_strategy"]
+    return {"status": overview["status"], "contract": overview["contract"],
+            "remaining": overview["budget"]["remaining"],
+            "strategy": {"id": strategy["id"], "change": strategy["spec"]["change"]},
+            "current": {"round": last["id"], "goal": last["spec"]["goal"],
+                        "basis": last["spec"]["basis"], "decision": last["decision"]} if last else None,
+            "history": history}
 
 
 def report(db):
@@ -1037,6 +1129,13 @@ def report(db):
                 lines.append(f"  - Observation: {observation}")
             lines.append(f"  - Interpretation: {review_item['reason']}")
             lines.append(f"  - Limitations: {review_item['limitations']}")
+            if "insight" in review_item:
+                insight = review_item["insight"]
+                lines.append(f"  - {insight['topic']} ({insight['state']}): {insight['claim']}")
+                lines.append(f"  - Challenge: {insight['challenge']}")
+                lines.append(f"  - Next check: {insight['next_check']}")
+                if "revises" in insight:
+                    lines.append(f"  - Revises round {insight['revises']}")
         if row["assessment"]:
             outcome = row["assessment"]["outcome"]
             lines.append(f"- Strategy trial: {outcome['status']}; {outcome['reason']}")
@@ -1046,6 +1145,8 @@ def report(db):
             lines.append(f"- Decision: {decision['action']}; evidence: `{encode(decision['evidence'])}`")
             lines.append(f"  - Changed judgment: {decision['changed']}")
             lines.append(f"  - Rationale: {decision['why']}")
+            if decision.get("integrity_error"):
+                lines.append(f"  - Evidence unavailable at decision: {decision['integrity_error']}")
             if decision.get("branch_from"):
                 lines.append(f"  - Reopened older round: {decision['branch_from']}")
             if decision.get("stop_reason"):
@@ -1078,6 +1179,9 @@ def cli():
     spec_command("review", "Record experiment validity and its scientific finding", round_arg=True)
     spec_command("next", "Record the decision and freeze a successor or stop", round_arg=True)
     subs.add_parser("report", help="Print a read-only Markdown report")
+    summary = subs.add_parser("brief", help="Recheck and summarize recent reviewed rounds")
+    summary.add_argument("--limit", type=int, default=5)
+    summary.add_argument("--topic", help="Filter the history by insight topic")
     subs.add_parser("status", help="Show current state and optional historical round").add_argument(
         "--round", type=int)
     run_parser = subs.add_parser("run", help="Run a previously frozen job once")
@@ -1099,8 +1203,12 @@ def cli():
     root = args.project.resolve()
     if args.cmd == "init":
         return init(root, read_spec(args.spec)), 0
-    db = database(root, readonly=args.cmd in ("status", "report"))
+    readonly = args.cmd in ("status", "report", "brief")
+    db = database(root, readonly=readonly)
     try:
+        if readonly:
+            # Read the budget, latest round and history from one SQLite snapshot.
+            db.execute("BEGIN")
         if args.cmd == "plan":
             result = plan(db, root, read_spec(args.spec))
         elif args.cmd == "run":
@@ -1117,6 +1225,8 @@ def cli():
             result = advance(db, root, args.round, read_spec(args.spec))
         elif args.cmd == "status":
             result = status(db, args.round)
+        elif args.cmd == "brief":
+            result = brief(db, root, args.limit, args.topic)
         elif args.cmd == "resume":
             require(bool(args.abandon) == bool(args.reason), "Use --abandon and --reason together")
             result = resume(db, root, args.abandon, args.reason)
@@ -1127,7 +1237,7 @@ def cli():
         elif args.action == "assess":
             result = assess_strategy(db, root, args.round)
         else:
-            result = rollback_strategy(db, args.version, args.reason)
+            result = rollback_strategy(db, root, args.version, args.reason)
         return result, 0
     finally:
         db.close()

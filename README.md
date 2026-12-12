@@ -1,8 +1,14 @@
 # Research Goal Workflow
 
-**A self-contained, evidence-gated research loop for Codex.**
+**A research workflow for Codex that turns an open question into testable Goals and keeps evidence across sessions.**
 
 [简体中文](README.zh-CN.md)
+
+## What's new in v0.4.0
+
+- **Find the next question.** When several approaches fail on the same cases, compare those cases against nearby successes. Estimate which errors the proposed mechanism could possibly fix before spending another run. See [the discovery guide](references/scientific-discovery.md).
+- **Revisit a claim.** A review can include an `insight` with a topic, claim, evidence state, challenge, next check and an optional earlier round it revises. The read-only `brief` command reconstructs this history from the existing ledger. Schema 1 projects need no migration.
+- **Check the entire comparison.** Before advancing a valid review, the runner rechecks all reviewed outputs, logs and recorded files, including uncited controls. If evidence has changed, restore the originals or use an uncited repair or non-achievement stop. See [recovery and review rules](references/execution.md).
 
 Research rarely fails because an agent cannot produce another script. It fails when the question is vague, the comparison changes halfway through, a negative result is discarded, or the next experiment is chosen without explaining what was learned. This project turns an open-ended investigation into a traceable loop:
 
@@ -64,16 +70,17 @@ This is a project-scoped RSI mechanism, not a claim that one successful trial im
 | `scripts/research_loop.py` | Standard-library CLI and SQLite ledger |
 | `references/execution.md` | Command contract, JSON shapes, recovery, and review rules |
 | `references/research-methods.md` | Evidence selection for literature, diagnosis, comparison, change, and reproduction |
+| `references/scientific-discovery.md` | Counterexamples, competing mechanisms, feasibility bounds and changes of direction |
 | `references/strategy.md` | Holdout-based project strategy trials and rollback |
 | `tests/test_research_loop.py` | Synthetic tests for quantitative and non-model loops |
 
 ## Install in Codex
 
-For a user-wide installation on macOS or Linux, clone the tagged version into the local skills directory. Python 3.9+ is required for the runner; no Python packages are needed.
+For a user-wide installation on macOS or Linux, clone the current main branch into the local skills directory. The runner uses the Python 3.9+ standard library.
 
 ```bash
 mkdir -p "$HOME/.agents/skills"
-git clone --branch v0.3.0 https://github.com/Faker-Yu/research-goal-workflow.git \
+git clone --branch main https://github.com/Faker-Yu/research-goal-workflow.git \
   "$HOME/.agents/skills/research-goal-workflow"
 ```
 
@@ -95,6 +102,12 @@ of managed execution. Report the evidence behind the final decision.
 
 To continue in a later chat, specify the same project directory and ask the skill to check the existing ledger and resume within the original scope and budget.
 
+```text
+$research-goal-workflow Review the last three failed retrieval experiments.
+Which documents did every method miss? Check whether they were indexed
+before recommending another ranker. Only inspect existing evidence.
+```
+
 ## Run the Two-Round Demo
 
 From the repository root, run this on macOS or Linux (no Codex session required):
@@ -105,10 +118,22 @@ python3 examples/compression/run_demo.py --out ./demo-output
 
 Round 1 measures whether a repetitive fixture saves at least 10% with exact reconstruction. The observed gain triggers a second round on a short fixture, where the complete compressed file can be larger than the input. That valid negative result rules out enabling compression by default for both sample types, within this demo only. Open `demo-output/report.md` for evidence IDs, the round transition, and the stop decision. Logs and raw outputs are in `demo-output/.research-loop/runs/`. Choose a new or empty directory for another run.
 
-Run the synthetic test suite separately:
+Inspect the decisions from a fresh session in the same directory:
+
+```bash
+python3 scripts/research_loop.py --project ./demo-output brief --topic zlib-savings
+python3 scripts/research_loop.py --project ./demo-output status --round 1
+```
+
+Expect round 2 to revise round 1. The examples differ in both length and repetition. A follow-up would hold the byte distribution fixed while varying length. The demo records this open question and stops at the two-round cap.
+
+`brief` defaults to the last five reviews. Its integrity check reads the selected evidence files again. Use `--limit 1` for a large project. Use `status` for a quick state check and `report` for the historical record. A verified fingerprint does not establish causality or revalidate every previous round.
+
+Run the synthetic test suite or just the [strategy comparison and rollback example](references/strategy.md):
 
 ```bash
 python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -k strategy_promotion -v
 ```
 
 ## CLI Reference

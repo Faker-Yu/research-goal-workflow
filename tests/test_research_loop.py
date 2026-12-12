@@ -246,6 +246,31 @@ class ResearchLoopTest(unittest.TestCase):
         self.assertEqual(state["budget"]["used"]["rounds"], 2)
         self.assertEqual(state["budget"]["used"]["runs"], 0)
         self.assertIn("comparison.json", self.call("report"))
+        summary = self.call("brief")
+        self.assertEqual(summary["current"]["decision"]["stop_reason"], "achieved")
+        self.assertIsNone(summary["history"][0]["insight"])
+        self.assertEqual(summary["history"][1]["evidence"], [config_id, file_id])
+
+    def test_subset_citation_requires_intact_controls_and_is_retryable(self):
+        self.project("sources", runs=0, seconds=0)
+        self.call("plan", spec=self.round())
+        ids = []
+        for name in ("control", "sample"):
+            (self.root / name).write_text(name, encoding="utf-8")
+            entry = self.call("record", 1, spec={
+                "id": name, "source": "fixture", "locator": name,
+                "observation": name, "files": [name],
+            })
+            ids.append(entry["id"])
+        self.call("review", 1, spec=self.verdict(*ids))
+        control = self.root / "control"
+        control.unlink()
+        stop = self.decision("stop", ids[1], stop_reason="achieved", success_evidence="Compared both.")
+        self.call("next", 1, spec=stop, code=2, error="Restore evidence")
+        self.call("next", 1, spec={**stop, "evidence": []}, code=2, error="Restore evidence")
+        control.write_text("control", encoding="utf-8")
+        self.call("next", 1, spec=stop)
+        self.assertEqual(self.call("brief")["history"][0]["integrity"], "verified")
 
     @POSIX
     def test_invalid_runs_and_changed_artifacts_cannot_yield_a_valid_review(self):
@@ -273,6 +298,72 @@ class ResearchLoopTest(unittest.TestCase):
                     rid, validity="invalid", finding="not_evaluated"))
                 self.call("next", 1, spec=self.decision("expand", rid, round=self.round()), code=2,
                           error="cannot justify expanding")
+
+    @POSIX
+    def test_next_rechecks_uncited_arm_and_allows_explicit_repair(self):
+        self.project("paired")
+        self.call("plan", spec=self.round(self.job("write", job_id="baseline"),
+                                          self.job("write", job_id="candidate")))
+        baseline = self.call("run", 1, "baseline")
+        candidate = self.call("run", 1, "candidate")
+        candidate_id = candidate["run_id"]
+        self.call("review", 1, spec=self.verdict(baseline["run_id"], candidate_id))
+        path = self.root / baseline["outputs"][0]["path"]
+        path.write_text("overwritten", encoding="utf-8")
+        stop = self.decision("stop", candidate_id, stop_reason="achieved",
+                             success_evidence="Paired comparison completed.")
+        self.call("next", 1, spec=stop, code=2, error="Evidence changed")
+        self.call("next", 1, spec=self.decision("expand", candidate_id, round=self.round()),
+                  code=2, error="Evidence changed")
+        self.assertEqual(self.call("status")["status"], "awaiting_decision")
+        artifact = candidate["outputs"][0]["path"]
+        use_candidate = self.round(self.job("write", artifact, inputs=(artifact,)))
+        self.call("next", 1, spec=self.decision("repair", round=use_candidate),
+                  code=2, error="Evidence changed")
+        repaired = self.call("next", 1, spec=self.decision(
+            "repair", changed="Lost the baseline.", round=self.round(basis="Rebuild comparison.")))
+        self.assertIn("integrity_error", repaired["decision"])
+        self.assertEqual(self.call("brief")["history"][0]["integrity"], "compromised")
+        self.assertIn("Evidence unavailable", self.call("report"))
+
+    def test_brief_preserves_revisions_and_flags_lost_source(self):
+        self.project("memory", rounds=2, runs=0, seconds=0)
+        self.assertEqual(self.call("brief")["history"], [])
+        self.call("plan", spec=self.round())
+        evidence_ids = []
+        for n in (1, 2):
+            source = self.root / f"result-{n}.txt"
+            source.write_text("pass" if n == 1 else "fail", encoding="utf-8")
+            key = self.call("record", n, spec={
+                "id": "obs", "source": "synthetic", "locator": source.name,
+                "observation": source.read_text(), "files": [source.name],
+            })["id"]
+            evidence_ids.append(key)
+            insight = {"topic": "transfer", "claim": "The improvement transfers.",
+                       "state": "tentative", "challenge": "Short examples may fail.",
+                       "next_check": "Measure short examples."}
+            verdict = self.verdict(key, finding="supported" if n == 1 else "refuted")
+            if n == 2:
+                self.call("review", n, spec={**verdict, "insight": insight}, code=2,
+                          error="Insight state")
+                insight.update(state="refuted", revises=1, next_check="Check length effects.")
+                self.call("review", n, spec={**verdict, "insight": {**insight, "topic": "other"}},
+                          code=2, error="same topic")
+            self.call("review", n, spec={**verdict, "insight": insight})
+            if n == 1:
+                self.call("next", 1, spec=self.decision("control", key, round=self.round()))
+        history = self.call("brief", "--topic", "transfer")["history"]
+        self.assertEqual([row["round"] for row in history], [2, 1])
+        self.assertEqual(history[0]["insight"]["revises"], 1)
+        self.assertEqual(history[1]["evidence"], evidence_ids[:1])
+        self.assertEqual(self.call("brief", "--topic", "other")["history"], [])
+        self.assertEqual(len(self.call("brief", "--limit", 1)["history"]), 1)
+        self.call("brief", "--limit", 0, code=2, error="limit")
+        self.assertIn("Revises round 1", self.call("report"))
+        source.unlink()
+        self.assertEqual(self.call("brief")["history"][0]["integrity"], "compromised")
+        self.call("next", 2, spec=self.decision("stop", stop_reason="budget_exhausted"))
+        self.assertEqual(self.call("brief")["status"], "stopped")
 
     @POSIX
     def test_resume_does_not_restart_and_recovers_original_durable_receipt(self):
@@ -393,9 +484,20 @@ class ResearchLoopTest(unittest.TestCase):
                     self.assertEqual(guard["gain"], 0)
                     self.assertEqual(guard["failed_tasks"], ["1"])
                 if expected == "passed":
+                    self.call("strategy", "rollback", "base", "--reason", "Change of scope.")
+                    self.call("strategy", "rollback", "format-first", "--reason", "Scope restored.")
+                    path = self.root / before["outputs"][0]["path"]
+                    path.write_text("changed")
+                    self.call("next", 1, spec=self.decision("repair", round=self.round()),
+                              code=2, error="roll back")
                     self.call("strategy", "rollback", "base", "--reason", "The scope changed.")
                     self.assertEqual(self.call("status")["active_strategy"]["id"], "base")
                     self.assertIn("Rollback:", self.call("report"))
+                    self.call("strategy", "rollback", "format-first", "--reason", "Retry",
+                              code=2, error="Evidence changed")
+                    self.assertEqual(self.call("status")["active_strategy"]["id"], "base")
+                    self.call("next", 1, spec=self.decision("repair", round=self.round()))
+                    self.assertEqual(self.call("status")["latest"]["strategy"], "base")
                 self.assertEqual(self.call("status")["contract"], self.config)
 
 

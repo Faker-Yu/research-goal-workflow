@@ -1,8 +1,14 @@
 # Research Goal Workflow
 
-**面向 Codex 的自包含、证据门控循环科研 Skill。**
+**把开放问题写成可检验的 Goal，让 Codex 根据证据调整研究方向，并在新会话中接续。**
 
 [English](README.md)
+
+## v0.4.0 更新
+
+- **从反例提出新问题。** 多种方法反复在同一批样本上失败时，对照条件相近的成功样本，估算当前机制最多能消除多少错误，再决定下一次实验。[科学发现与路线修订](references/scientific-discovery.md)
+- **追踪判断变化。** 在 review 中可选填 `insight`，记录主题、主张、证据状态、反例、下一项检验和被修订的历史轮次。只读命令 `brief` 从原台账生成摘要，沿用 schema 1，无需迁移。
+- **复核完整对照。** 对有效验收执行 next 时，复核该轮验收的全部产物、日志和登记文件，包括决策中省略的对照。证据变化后可恢复原件，也可用空引用进入修复轮或以未达成目标的方式停止。[执行与恢复规则](references/execution.md)
 
 科研工作往往不是缺少一个脚本，而是问题没有说清、比较口径中途改变、负结果被丢弃，或者下一轮实验没有解释自己为什么值得做。本项目把开放式研究整理成一条可追踪的循环：
 
@@ -64,15 +70,16 @@ Skill 首先追问用户要作出的决定，以及什么观察会改变这个�
 | `next` | 创建下一轮或按理由停止 |
 | `resume` | 接续未登记回执，不重复启动 |
 | `status` / `report` | 查看状态、预算、产物和完整 Markdown 记录 |
+| `brief` | 按主题回顾最近验收、判断变化和证据完整性 |
 | `strategy propose/assess/rollback` | 验证、启用或回退项目级策略 |
 
 ## 安装到 Codex
 
-在 macOS 或 Linux 上，将对应版本克隆到用户级 Skill 目录。运行器要求 Python 3.9 或更高版本，不需要安装第三方包。
+在 macOS 或 Linux 上，将当前 main 分支克隆到用户级 Skill 目录。运行器仅使用 Python 3.9 及以上版本的标准库。
 
 ```bash
 mkdir -p "$HOME/.agents/skills"
-git clone --branch v0.3.0 https://github.com/Faker-Yu/research-goal-workflow.git \
+git clone --branch main https://github.com/Faker-Yu/research-goal-workflow.git \
   "$HOME/.agents/skills/research-goal-workflow"
 ```
 
@@ -93,6 +100,12 @@ $research-goal-workflow 启动本地诊断，弄清本项目 CSV 导入后为何
 
 换聊天续研时，指定同一个项目目录，让 Skill 先核对已有台账，再按原授权和剩余预算接续。
 
+```text
+$research-goal-workflow 回看最近三次失败的检索实验。各方法共同漏掉了
+哪些文档？先确认它们当时是否已进入索引，再判断值不值得换排序器。
+本次只读已有证据。
+```
+
 ## 一键跑两轮演示
 
 在 macOS 或 Linux 的仓库根目录运行，无需启动 Codex：
@@ -103,10 +116,22 @@ python3 examples/compression/run_demo.py --out ./demo-output
 
 第一轮检查重复内容能否在无损前提下至少节省 10% 的空间。实测达标后，第二轮用短样本检查收益能否延续；计入压缩封装开销后，文件反而变大。这个有效负结果足以否决对两类样本统一默认开启压缩，但不外推到真实数据。打开 `demo-output/report.md` 可查看证据 ID、轮次衔接与停止理由；日志和原始产物在 `demo-output/.research-loop/runs/`。复跑时指定新的或空的输出目录。
 
-合成测试套件可单独运行：
+在新会话中进入同一目录，回看当时的决策：
+
+```bash
+python3 scripts/research_loop.py --project ./demo-output brief --topic zlib-savings
+python3 scripts/research_loop.py --project ./demo-output status --round 1
+```
+
+可以看到第 2 轮修订了第 1 轮的判断。两个样本的长度和重复度同时变化，尚无法单独归因于长度。下一次可固定字节分布，只改变长度。示例记录这个待解问题，在两轮预算处停止。
+
+`brief` 默认回顾最近 5 个已验收轮次，并重新读取选中的证据文件。大项目可用 `--limit 1`。快速查看进度用 `status`，查看历史记录用 `report`。指纹核对仅覆盖选中的证据，因果解释与其他历史轮次仍需单独复核。
+
+可以运行全部合成测试，或单独验证[策略比较与回退案例](references/strategy.md)：
 
 ```bash
 python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -k strategy_promotion -v
 ```
 
 ## CLI 用法
